@@ -73,8 +73,13 @@ const G = {
   plus: `<path d="M32 10 V54 M10 32 H54" fill="none" stroke="${K.cream}" stroke-width="10"/><path d="M32 10 V54 M10 32 H54" fill="none" stroke-width="2.4"/>`,
   close: `<path d="M14 14 L50 50 M50 14 L14 50" fill="none" stroke="${K.cream}" stroke-width="9"/><path d="M14 14 L50 50 M50 14 L14 50" fill="none" stroke-width="2.4"/>`,
   palm: `<path d="M30 60 Q33 40 30 22" fill="none" stroke="${K.brown}" stroke-width="5"/><path d="M30 22 Q16 12 4 20 Q18 18 30 22 Q22 6 8 6 Q24 10 30 22 Q36 4 52 6 Q38 12 30 22 Q46 12 60 22 Q44 18 30 22Z" fill="${K.lav}"/>`,
-  lock: `<rect x="14" y="28" width="36" height="28" rx="5" fill="${K.lav}"/><path d="M22 28 V20 A10 10 0 0 1 42 20 V28" fill="none" stroke-width="4"/><circle cx="32" cy="41" r="4" fill="${K.cream}"/>`
+  lock: `<rect x="14" y="28" width="36" height="28" rx="5" fill="${K.lav}"/><path d="M22 28 V20 A10 10 0 0 1 42 20 V28" fill="none" stroke-width="4"/><circle cx="32" cy="41" r="4" fill="${K.cream}"/>`,
+  // v5: настройки, ваучер, контраоферта, точки любов
+  settings: `<path d="M28 6 H36 L37.5 13 L43 15.5 L49 11.5 L54.5 17 L50.5 23 L53 28.5 L60 30 V38 L53 39.5 L50.5 45 L54.5 51 L49 56.5 L43 52.5 L37.5 55 L36 62 H28 L26.5 55 L21 52.5 L15 56.5 L9.5 51 L13.5 45 L11 39.5 L4 38 V30 L11 28.5 L13.5 23 L9.5 17 L15 11.5 L21 15.5 L26.5 13Z" fill="${K.lav}"/><circle cx="32" cy="34" r="10" fill="${K.cream}"/>${heart(32, 35, 1.1)}`,
+  voucher: `<path d="M6 18 H58 V28 A5 5 0 0 0 58 38 V48 H6 V38 A5 5 0 0 0 6 28Z" fill="${K.cream}"/><path d="M42 19 V47" fill="none" stroke="${K.pink}" stroke-width="2.4" stroke-dasharray="3 3"/>${heart(24, 34, 1.8)}<path d="M48 27 H53 M48 33 H53 M48 39 H53" fill="none" stroke="${K.lav}" stroke-width="2.4"/>`,
+  offer: `<rect x="4" y="8" width="38" height="26" rx="7" fill="${K.cream}"/>${heart(23, 22, 1.5)}<rect x="22" y="30" width="38" height="26" rx="7" fill="${K.pink}"/><circle cx="41" cy="43" r="7" fill="${K.gold}"/><path d="M48 14 Q56 16 55 25 M52 22 L55 26 L58 21" fill="none" stroke-width="3"/>`
 };
+G.lovepts = G.heart;
 G.cart = G.shop;
 G.first = G.missions; G.fifty = G.trophies; G.ontime5 = G.stopwatch; G.urgent3 = G.siren; G.romance5 = G.romance;
 G.chapter1 = G.baby; G.cherry10 = G.pet; G.streak3 = G.flame;

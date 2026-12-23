@@ -82,7 +82,8 @@ async function loadSvg(k) { return svgCache[k] ??= fetch(`maps/${k}.svg`).then(r
 const badge = l => `<g class="lm" data-lm="${l.id}"><circle r="27" fill="${K.cream}" stroke="${K.neon}" stroke-width="3.5"/><g transform="scale(.82)" stroke="${P}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id] || ""}</g><text class="lm-lbl" y="44" text-anchor="middle">${l.name}</text></g>`;
 const pin = (attrs, cls = "") => `<g class="mpin ${cls}" ${attrs}><ellipse cy="2" rx="9" ry="3.4" fill="${P}" opacity=".35"/><g class="mpin-b"><path d="M0 0 C0 0 -16 -20 -16 -30 A16 16 0 0 1 16 -30 C16 -20 0 0 0 0Z" fill="${K.neon}" stroke="#fff" stroke-width="3"/><circle cy="-30" r="6" fill="#fff"/></g></g>`;
 
-// Монтира картата в el. opts: { pins:[{id,lat,lon,urgent}], places:[{id,lat,lon,name,color,body}], pick:{lat,lon}|null, sel, onTap(hit) }
+// Монтира картата в el. opts: { pins:[{id,lat,lon,urgent}], places:[{id,lat,lon,name,color,body}], pick:{lat,lon}|null,
+//   sel (забележителност), selPlace, selPin, markScale, onTap(hit) }
 // hit = { lm } | { pin } | { place } | { lat, lon }. Връща { zoom(f), reset(), destroy() }.
 export async function mountMap(el, k, opts = {}) {
   const c = CITIES[k];
@@ -94,9 +95,10 @@ export async function mountMap(el, k, opts = {}) {
   const marks = [];
   const place = (html, lat, lon, extra = "") => { const p = proj(k, lat, lon); ov.insertAdjacentHTML("beforeend", `<g class="mk ${extra}" data-x="${p.x}" data-y="${p.y}">${html}</g>`); marks.push(ov.lastElementChild); };
   c.landmarks.forEach(l => place(badge(l), l.lat, l.lon, l.id === opts.sel ? "sel" : ""));
-  (opts.places || []).forEach(p => place(`<g class="pl" data-place="${p.id}"><path d="M0 0 C-6 -10 -24 -18 -24 -34 A24 24 0 0 1 24 -34 C24 -18 6 -10 0 0Z" fill="#fff" stroke="${p.color}" stroke-width="5"/><svg x="-17" y="-51" width="34" height="34" viewBox="0 0 64 64">${p.body}</svg><text class="pl-lbl" y="18" text-anchor="middle">${p.name}</text></g>`, p.lat, p.lon, "pinmk plmk"));
-  (opts.pins || []).forEach(q => place(pin(`data-pin="${q.id}"`, q.urgent ? "urgent" : ""), q.lat, q.lon, "pinmk"));
+  (opts.places || []).forEach(p => place(`<g class="pl" data-place="${p.id}"><path d="M0 0 C-6 -10 -24 -18 -24 -34 A24 24 0 0 1 24 -34 C24 -18 6 -10 0 0Z" fill="#fff" stroke="${p.color}" stroke-width="5"/><svg x="-17" y="-51" width="34" height="34" viewBox="0 0 64 64">${p.body}</svg><text class="pl-lbl" y="18" text-anchor="middle">${p.name}</text></g>`, p.lat, p.lon, `pinmk plmk${p.id === opts.selPlace ? " sel" : ""}`));
+  (opts.pins || []).forEach(q => place(pin(`data-pin="${q.id}"`, q.urgent ? "urgent" : ""), q.lat, q.lon, `pinmk${q.id === opts.selPin ? " sel" : ""}`));
   if (opts.pick) place(pin(`data-pick="1"`), opts.pick.lat, opts.pick.lon, "pinmk");
+  ov.querySelectorAll(".mk.sel").forEach(m => ov.appendChild(m));
 
   // изглед: [x, y, w, h] в метри
   const full = [0, 0, c.W, c.H], minW = 260;
@@ -105,7 +107,9 @@ export async function mountMap(el, k, opts = {}) {
     vb[0] = Math.max(-vb[2] * .3, Math.min(c.W - vb[2] * .7, vb[0])); vb[1] = Math.max(-vb[3] * .3, Math.min(c.H - vb[3] * .7, vb[1])); };
   const apply = () => { if (!el.isConnected || !el.clientWidth || !el.clientHeight) return; clamp(); svg.setAttribute("viewBox", vb.map(v => v.toFixed(1)).join(" "));
     const s = vb[2] / el.clientWidth; // метри на пиксел
-    marks.forEach(m => m.setAttribute("transform", `translate(${m.dataset.x} ${m.dataset.y}) scale(${(s * (m.classList.contains("pinmk") ? 1 : .8)).toFixed(3)})`));
+    // opts.markScale: размер на маркерите (картата на цял екран ги иска по-малки); избраният е по-голям
+    const ms = opts.markScale || 1;
+    marks.forEach(m => m.setAttribute("transform", `translate(${m.dataset.x} ${m.dataset.y}) scale(${(s * ms * (m.classList.contains("pinmk") ? 1 : .8) * (m.classList.contains("sel") ? 1.3 : 1)).toFixed(3)})`));
     svg.classList.toggle("z-far", s > 4.2); svg.classList.toggle("z-near", s < 1.6); opts.onView?.(vb.slice()); };
   const toMap = (cx, cy) => { const r = svg.getBoundingClientRect(); return [vb[0] + (cx - r.left) / r.width * vb[2], vb[1] + (cy - r.top) / r.height * vb[3]]; };
   const zoomAt = (f, cx, cy) => { const [mx, my] = toMap(cx, cy); const nw = Math.max(minW, Math.min(c.W * 1.05, vb[2] / f)); const r = nw / vb[2]; vb = [mx - (mx - vb[0]) * r, my - (my - vb[1]) * r, nw, vb[3] * r]; apply(); };

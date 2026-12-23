@@ -13,16 +13,19 @@ window.APP_CONFIG = {
 
   // ---------- Героите ----------
   roles: {
-    boss:  { name: "Анна",   title: "Шефката",        avatar: "assets/boss.jpg" },
-    agent: { name: "Радион", title: "Главният герой", avatar: "assets/agent.jpg" }
+    boss:  { name: "Анна",   title: "Шефката",        avatar: "assets/anna-avatar.webp",   hero: "assets/anna.webp" },
+    agent: { name: "Радион", title: "Главният герой", avatar: "assets/radion-avatar.webp", hero: "assets/radion.webp" }
   },
-  pet:  { name: "Чери", breed: "той-пудел", image: "assets/pet.jpg" },
+  pet:  { name: "Чери", breed: "той-пудел", image: "assets/cherry.webp" },
   baby: { name: "Бебето", dueDate: "2027-01-27", icon: "baby" },
 
   // ---------- Картинки ----------
   images: {
-    poster: "assets/poster.jpg",    // интро + тапет на началния екран
-    passed: "assets/poster.jpg",    // фон на "Мисията е изпълнена"
+    intro:  "assets/intro.jpg",     // интро за телефон (двамата и Чери на крайбрежната алея)
+    poster: "assets/poster.jpg",    // тапет на началния екран
+    duo:    "assets/duo.webp",      // Досие: двамата без фон
+    dusk:   "assets/menu-dusk.webp",// размит залез за менютата
+    passed: "duo+dusk",             // „Мисията е изпълнена“: собствена композиция (двамата отблизо на размития залез)
     icon:   "assets/icon-512.png"
   },
 
@@ -53,13 +56,14 @@ window.APP_CONFIG = {
     introTap: "Докосни, за да започнеш",
     missionStart: "МИСИЯТА ЗАПОЧВА",
     passedTitle: "МИСИЯТА Е ИЗПЪЛНЕНА",
-    passedSub: "РЕСПЕКТ",
+    passedSub: "ТОЧКИ ЛЮБОВ",
     failedTitle: "МИСИЯТА Е ВЪРНАТА",
     emptyBoss: "Няма активни мисии. Време е да дадеш задача.",
     emptyAgent: "Няма мисии. Наслаждавай се, докато трае."
   },
 
-  // ---------- Точки ----------
+  // ---------- Точки любов (валутата; вместо „респект“ от 23.12) ----------
+  currency: { name: "точки любов", icon: "heart" },
   pointsPerStar: 100,
   onTimeBonus: 50,
   urgentMultiplier: 2,

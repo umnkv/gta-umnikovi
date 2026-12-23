@@ -44,7 +44,7 @@
   <section id="login" class="screen">
     <div class="login-bg" id="loginBg"></div>
     <div class="login-box">
-      <div class="login-title">GTA <span>Umnikovi</span></div>
+      <img class="login-logo" src="assets/logo-poster.webp" alt="GTA Umnikovi">
       <div id="loginCloud" class="stack">
         <input id="loginEmail" type="email" placeholder="Име за вход" autocomplete="username" autocapitalize="off">
         <input id="loginPass" type="password" placeholder="Парола" autocomplete="current-password">
@@ -69,7 +69,7 @@
       <header class="statusbar">
         <img class="sb-avatar" id="sbAvatar" alt="">
         <div class="sb-who"><div class="sb-name" id="sbName"></div><div class="sb-rank" id="sbRank"></div></div>
-        <div class="sb-money"><div class="sb-points"><span id="sbStar"></span><span id="sbPoints">0</span></div><div class="sb-label">респект</div></div>
+        <div class="sb-money"><div class="sb-points"><span id="sbStar"></span><span id="sbPoints">0</span></div><div class="sb-label" id="sbLabel">точки любов</div></div>
       </header>
 
       <div class="widget-row">
@@ -91,6 +91,7 @@
         <div class="view-title" id="viewTitle"></div>
         <button class="view-action hidden" id="viewAction" aria-label="Добави"></button>
       </header>
+      <nav class="view-tabs hidden" id="viewTabs" aria-label="Раздели"></nav>
       <div class="view-body" id="viewBody"></div>
     </div>
   </section>

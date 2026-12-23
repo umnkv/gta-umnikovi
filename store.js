@@ -23,7 +23,9 @@ function localStore() {
   const coll = name => ({
     add: obj => { const d = load(); d[name].push({ id: uid(), createdAt: Date.now(), ...obj }); save(d); },
     update: (id, patch) => { const d = load(); const it = d[name].find(x => x.id === id); if (it) Object.assign(it, patch); save(d); },
-    remove: id => { const d = load(); d[name] = d[name].filter(x => x.id !== id); save(d); }
+    remove: id => { const d = load(); d[name] = d[name].filter(x => x.id !== id); save(d); },
+    // Създава запис с фиксиран номер само ако още го няма (еднократно начисляване)
+    createOnce: (id, obj) => { const d = load(); if (d[name].some(x => x.id === id)) return false; d[name].push({ id, createdAt: Date.now(), ...obj }); save(d); return true; }
   });
   return {
     mode: "local",
@@ -33,6 +35,28 @@ function localStore() {
     async setRole(r) { localStorage.setItem("umnikovi-role", r); },
     subscribe(cb) { listeners.add(cb); cb(load()); return () => listeners.delete(cb); },
     setMeta: patch => { const d = load(); d.meta = merge(d.meta, patch); save(d); },
+    // Транзакция (като във Firestore): чете актуалните данни, пише всичко наведнъж или нищо.
+    // meta/<id> различно от state се пази в d.meta._docs.
+    tx: async fn => {
+      const d = load(), writes = [];
+      const get = (c, id) => c === "meta" ? (id === "state" ? d.meta : d.meta._docs?.[id]) || null : d[c].find(x => x.id === id) || null;
+      const t = {
+        get: async (c, id) => { const x = get(c, id); return x ? JSON.parse(JSON.stringify(x)) : null; },
+        newId: () => uid(),
+        set: (c, id, obj) => writes.push(["set", c, id, obj]),
+        update: (c, id, patch) => writes.push(["update", c, id, patch])
+      };
+      const res = await fn(t);
+      if (!writes.length) return res;
+      const d2 = load();       // нищо не се е сменило междувременно: localStorage е синхронен
+      for (const [op, c, id, obj] of writes) {
+        if (c === "meta") { d2.meta._docs = { ...(d2.meta._docs || {}), [id]: op === "set" ? obj : { ...(d2.meta._docs?.[id] || {}), ...obj } }; continue; }
+        const it = d2[c].find(x => x.id === id);
+        if (op === "update") { if (it) Object.assign(it, obj); }
+        else if (it) Object.assign(it, obj); else d2[c].push({ id, createdAt: Date.now(), ...obj });
+      }
+      save(d2); return res;
+    },
     quests: coll("quests"), rewards: coll("rewards"), redemptions: coll("redemptions"), messages: coll("messages"), places: coll("places")
   };
 }
@@ -58,7 +82,9 @@ async function firebaseStore() {
   const coll = name => ({
     add: obj => F.addDoc(F.collection(db, name), { createdAt: Date.now(), ...obj }),
     update: (id, patch) => F.updateDoc(F.doc(db, name, id), patch),
-    remove: id => F.deleteDoc(F.doc(db, name, id))
+    remove: id => F.deleteDoc(F.doc(db, name, id)),
+    // Транзакция: създава документа с фиксиран номер само ако още не съществува
+    createOnce: (id, obj) => F.runTransaction(db, async t => { const ref = F.doc(db, name, id); if ((await t.get(ref)).exists()) return false; t.set(ref, { createdAt: Date.now(), ...obj }); return true; })
   });
   return {
     mode: "cloud",
@@ -74,6 +100,16 @@ async function firebaseStore() {
       return () => unsubs.forEach(u => u());
     },
     setMeta: patch => F.setDoc(F.doc(db, "meta", "state"), patch, { merge: true }),
+    // Firestore транзакция: при едновременна промяна от другия телефон се повтаря с новите данни.
+    tx: fn => F.runTransaction(db, async tr => {
+      const t = {
+        get: async (c, id) => { const s = await tr.get(F.doc(db, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
+        newId: c => F.doc(F.collection(db, c)).id,
+        set: (c, id, obj) => tr.set(F.doc(db, c, id), { createdAt: Date.now(), ...obj }),
+        update: (c, id, patch) => tr.update(F.doc(db, c, id), patch)
+      };
+      return fn(t);
+    }),
     quests: coll("quests"), rewards: coll("rewards"), redemptions: coll("redemptions"), messages: coll("messages"), places: coll("places")
   };
 }
