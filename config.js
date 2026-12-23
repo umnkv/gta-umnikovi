@@ -1,73 +1,159 @@
 // =====================================================================
 //  GTA Umnikovi – настройки. Всичко, което се сменя без да се пипа кодът:
-//  имена, текстове, картинки, цветове, рангове, точки, Firebase.
+//  имена, реплики, картинки, цветове, категории, глави, трофеи, Firebase.
 //  Картинките са в папка assets/. Смени файла или пътя тук.
+//  Иконите са рисувани SVG в icons.js; тук се пише само името им (напр. "shop").
+//  Картите на градовете са в maps.js.
 // =====================================================================
 window.APP_CONFIG = {
   appName: "GTA Umnikovi",
   shortName: "Umnikovi",
   tagline: "Шефката дава мисиите",
+  shopName: "Ann Store",            // магазинът за награди (избор на Радион, 23.12)
 
-  // Двете роли. "boss" дава мисиите, "agent" ги изпълнява.
+  // ---------- Героите ----------
   roles: {
-    boss:  { name: "Шефката", avatar: "assets/boss.svg" },
-    agent: { name: "Радион",  avatar: "assets/agent.svg" }
+    boss:  { name: "Анна",   title: "Шефката",        avatar: "assets/boss.jpg" },
+    agent: { name: "Радион", title: "Главният герой", avatar: "assets/agent.jpg" }
   },
-  pet: { name: "Чери", image: "assets/pet.svg" },
+  pet:  { name: "Чери", breed: "той-пудел", image: "assets/pet.jpg" },
+  baby: { name: "Бебето", dueDate: "2027-01-27", icon: "baby" },
 
-  // Картинки (PNG, JPG, SVG или WEBP). Смени пътя, ако сложиш нов файл.
+  // ---------- Картинки ----------
   images: {
-    logo:   "assets/logo.svg",      // заглавие на началния екран
-    poster: "assets/poster.svg",    // фон на интрото (вертикален, 9:16 или 4:5)
-    passed: "assets/passed.svg",    // фон на "Мисията е изпълнена"
-    icon:   "assets/icon-512.png"   // иконка (сменя се и в manifest.webmanifest)
+    poster: "assets/poster.jpg",    // интро + тапет на началния екран
+    passed: "assets/poster.jpg",    // фон на "Мисията е изпълнена"
+    icon:   "assets/icon-512.png"
   },
 
-  // Цветове на темата.
+  // ---------- Цветове (пастелният залез от постера) ----------
   colors: {
-    bg: "#0b0614", panel: "#160b29", line: "#2d1a4d",
-    pink: "#ff2e88", orange: "#ff8a3d", yellow: "#ffd23f", cyan: "#00e5ff",
-    text: "#f6ecff", muted: "#b49ccf"
+    bg: "#2b1942", plum: "#3a2350", panel: "rgba(52,30,78,.86)", panel2: "#4a2d68", line: "rgba(255,214,236,.24)",
+    pink: "#ff8fc4", neon: "#ff3fa4", orange: "#ffb38a", yellow: "#ffd27a", cyan: "#a9c8ff",
+    lilac: "#c6a8f0", green: "#a6ecb8", red: "#ff5a7a",
+    text: "#fff4ea", muted: "#ead8f0"
   },
 
-  // Текстове на екраните.
+  // ---------- Карта: градовете и кой е първи ----------
+  cities: ["sofia", "burgas", "gabrovo"],
+  defaultCity: "sofia",
+
+  // ---------- Текстове ----------
   texts: {
     introTap: "Докосни, за да започнеш",
+    missionStart: "МИСИЯТА ЗАПОЧВА",
     passedTitle: "МИСИЯТА Е ИЗПЪЛНЕНА",
     passedSub: "РЕСПЕКТ",
     failedTitle: "МИСИЯТА Е ВЪРНАТА",
-    newMission: "Нова мисия",
     emptyBoss: "Няма активни мисии. Време е да дадеш задача.",
-    emptyAgent: "Няма мисии. Наслаждавай се, докато трае.",
-    rewardsTitle: "Магазин за награди",
-    statsTitle: "Досие"
+    emptyAgent: "Няма мисии. Наслаждавай се, докато трае."
   },
 
-  // Точки: звезди × pointsPerStar, + бонус, ако е изпълнена преди срока.
+  // ---------- Точки ----------
   pointsPerStar: 100,
   onTimeBonus: 50,
+  urgentMultiplier: 2,
 
-  // Рангове по общо спечелени точки.
+  // ---------- Категории (влияят на уменията на героя) ----------
+  categories: {
+    shop:    { label: "Пазар",     icon: "shop", skill: "strength" },
+    home:    { label: "Дом",       icon: "home", skill: "handy" },
+    romance: { label: "Романтика", icon: "romance", skill: "romance" },
+    baby:    { label: "Бебе",      icon: "baby", skill: "dad" },
+    pet:     { label: "Чери",      icon: "pet", skill: "patience" },
+    food:    { label: "Кухня",     icon: "food", skill: "chef" }
+  },
+  skills: {
+    strength: "Сила", handy: "Майстор", romance: "Романтика",
+    dad: "Татко", patience: "Търпение", chef: "Готвач"
+  },
+
+  // ---------- Настроението на шефката (множител на точките) ----------
+  moods: [
+    { id: "happy", icon: "happy", label: "Доволна",          mult: 1 },
+    { id: "love",  icon: "love", label: "Влюбена",          mult: 1.2 },
+    { id: "tired", icon: "tired", label: "Уморена",          mult: 1.3 },
+    { id: "angry", icon: "angry", label: "Опасна зона",      mult: 1.5 },
+    { id: "sweet", icon: "sweet", label: "Иска нещо сладко", mult: 1.2 }
+  ],
+
+  // ---------- Репликите на шефката ----------
+  lines: {
+    newMission:  ["Имам работа за теб.", "Слушай внимателно, няма да повтарям.", "Знам, че можеш. Докажи го.", "Това не търпи отлагане.", "Бебето и аз разчитаме на теб."],
+    urgent:      ["ВЕДНАГА. Не след малко, сега.", "Часовникът тиктака.", "Спешно е, любов. Наистина."],
+    passed:      ["Браво. Знаех си, че ставаш.", "Добра работа. Заслужи си го.", "Това беше впечатляващо.", "Ето защо си моят човек."],
+    returned:    ["Не, така не става.", "Опитай пак. По-добре.", "Почти. Почти."],
+    idle:        ["Почивката свърши.", "Спокойно е... засега.", "Наблюдавам те."]
+  },
+
+  // ---------- Бързи мисии ----------
+  quickMissions: [
+    { title: "Пазар: мляко, хляб, банани", stars: 1, category: "shop", items: ["Мляко", "Хляб", "Банани"] },
+    { title: "Пелени и мокри кърпички", stars: 2, category: "baby", items: ["Пелени", "Мокри кърпички"] },
+    { title: "Разходка на Чери", stars: 1, category: "pet" },
+    { title: "Вечеря за двама", stars: 3, category: "romance" },
+    { title: "Масаж на краката", stars: 2, category: "romance" },
+    { title: "Сладолед. Сега.", stars: 2, category: "food", urgent: true },
+    { title: "Изхвърли боклука", stars: 1, category: "home" },
+    { title: "Сготви нещо вкусно", stars: 3, category: "food" }
+  ],
+
+  // ---------- Глави (история) ----------
+  chapters: [
+    {
+      id: "baby-prep", title: "Глава 1: Подготовка за бебето", icon: "baby",
+      steps: [
+        { title: "Чантата за болницата", stars: 3, category: "baby", items: ["Документи и лична карта", "Нощница и халат", "Пантофи", "Дрехи за бебето", "Пелени за новородено", "Зарядно за телефон"] },
+        { title: "Сглоби креватчето", stars: 4, category: "home" },
+        { title: "Монтирай столчето в колата", stars: 3, category: "baby" },
+        { title: "Пробна разходка с количката", stars: 2, category: "baby" },
+        { title: "Изпери бебешките дрехи", stars: 2, category: "home" },
+        { title: "Маршрут до болницата (и резервен)", stars: 2, category: "baby" }
+      ]
+    },
+    {
+      id: "spoil-boss", title: "Глава 2: Глези шефката", icon: "crown",
+      steps: [
+        { title: "Закуска в леглото", stars: 3, category: "food" },
+        { title: "Цветя без повод", stars: 2, category: "romance" },
+        { title: "Филмова вечер: тя избира", stars: 2, category: "romance" },
+        { title: "СПА вечер вкъщи", stars: 4, category: "romance" }
+      ]
+    }
+  ],
+
+  // ---------- „ЗАПОЧНА СЕ!“ ----------
+  emergency: {
+    title: "ЗАПОЧНА СЕ!",
+    checklist: ["Вземи чантата за болницата", "Документите и личните карти", "Телефон + зарядно", "Чери при някого", "Ключовете за колата", "Тръгвай. Спокойно. Карай внимателно."],
+    smsText: "🚨 ЗАПОЧНА СЕ! Прибирай се веднага! ❤️"
+  },
+
+  // ---------- Рангове ----------
   ranks: [
     { min: 0,    name: "Новобранец" },
     { min: 500,  name: "Помощник" },
     { min: 1500, name: "Доверен човек" },
     { min: 3000, name: "Дясна ръка" },
-    { min: 6000, name: "Легенда на дома" }
+    { min: 6000, name: "Легенда на дома" },
+    { min: 12000, name: "Супер татко" }
   ],
 
-  // Готови идеи за бързи мисии (шефката ги избира с едно докосване).
-  quickMissions: [
-    { title: "Пазар: мляко, хляб, банани", stars: 1 },
-    { title: "Пелени и мокри кърпички", stars: 2 },
-    { title: "Разходка на Чери", stars: 1 },
-    { title: "Вечеря за двама", stars: 3 },
-    { title: "Масаж на краката", stars: 2 },
-    { title: "Сглоби бебешкото креватче", stars: 4 }
+  // ---------- Трофеи (условието е в app.js → ACHIEVEMENTS по id) ----------
+  achievements: [
+    { id: "first",     icon: "first", title: "Първа кръв",        desc: "Първата изпълнена мисия" },
+    { id: "ten",       icon: "ten", title: "Десетица",          desc: "10 изпълнени мисии" },
+    { id: "fifty",     icon: "fifty", title: "Ветеран",           desc: "50 изпълнени мисии" },
+    { id: "ontime5",   icon: "ontime5", title: "Швейцарски часовник", desc: "5 мисии навреме" },
+    { id: "urgent3",   icon: "urgent3", title: "Бърза помощ",       desc: "3 спешни мисии" },
+    { id: "romance5",  icon: "romance5", title: "Казанова",          desc: "5 романтични мисии" },
+    { id: "chapter1",  icon: "chapter1", title: "Готов за бебето",   desc: "Цялата Глава 1" },
+    { id: "cherry10",  icon: "cherry10", title: "Любимец на Чери",   desc: "10 разходки на Чери" },
+    { id: "angry",     icon: "angry", title: "Укротителят",       desc: "Мисия в „Опасна зона“" },
+    { id: "streak3",   icon: "streak3", title: "В серия",           desc: "Мисии 3 поредни дни" }
   ],
 
-  // Firebase: постави тук блока firebaseConfig от конзолата на Firebase.
-  // Докато е null, приложението работи само на едно устройство (демо режим).
+  // ---------- Firebase ----------
   firebase: {
     apiKey: "AIzaSyDKcIv8WpVjLBK_xd3M-p4YId45SU--3lM",
     authDomain: "gta-umnikovi.firebaseapp.com",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0b0614">
+<meta name="theme-color" content="#3a2350">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,69 +13,102 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Pacifico&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Pacifico&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
 <body>
+  <!-- Филтри за рисувания вид (ръчно трептене + твърда лилава сянка) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="hand" x="-15%" y="-15%" width="135%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feDropShadow in="d" dx="1.6" dy="2.6" stdDeviation="0" flood-color="#4a2a6e" flood-opacity=".55"/>
+    </filter>
+    <filter id="handMap" x="-5%" y="-5%" width="110%" height="115%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feDropShadow in="d" dx="1.4" dy="2.2" stdDeviation="0" flood-color="#4a2a6e" flood-opacity=".4"/>
+    </filter>
+  </svg>
   <!-- Интро -->
   <section id="intro" class="screen active">
     <div class="intro-poster" id="introPoster"></div>
     <div class="intro-shade"></div>
     <div class="intro-content">
-      <img id="introLogo" class="intro-logo" alt="">
-      <div class="intro-tagline" id="introTagline"></div>
       <div class="intro-tap" id="introTap"></div>
     </div>
   </section>
 
-  <!-- Вход / избор на роля -->
+  <!-- Вход -->
   <section id="login" class="screen">
+    <div class="login-bg" id="loginBg"></div>
     <div class="login-box">
-      <img id="loginLogo" class="login-logo" alt="">
-      <div id="loginCloud">
-        <input id="loginEmail" type="email" placeholder="Имейл" autocomplete="username">
+      <div class="login-title">GTA <span>Umnikovi</span></div>
+      <div id="loginCloud" class="stack">
+        <input id="loginEmail" type="email" placeholder="Име за вход" autocomplete="username" autocapitalize="off">
         <input id="loginPass" type="password" placeholder="Парола" autocomplete="current-password">
         <button class="btn primary" id="loginBtn">Влез</button>
         <div class="login-err" id="loginErr"></div>
       </div>
-      <div id="loginDemo">
+      <div id="loginDemo" class="stack">
         <p class="muted">Демо режим (само на това устройство). Кой си ти?</p>
-        <button class="btn primary" data-role="boss" id="demoBoss"></button>
-        <button class="btn" data-role="agent" id="demoAgent"></button>
+        <button class="btn primary" id="demoBoss"></button>
+        <button class="btn" id="demoAgent"></button>
       </div>
     </div>
   </section>
 
-  <!-- Основен екран -->
+  <!-- Телефонът в играта -->
   <section id="main" class="screen">
-    <header class="hud">
-      <img class="hud-avatar" id="hudAvatar" alt="">
-      <div class="hud-who">
-        <div class="hud-name" id="hudName"></div>
-        <div class="hud-rank" id="hudRank"></div>
+    <div class="wallpaper" id="wallpaper"></div>
+    <div class="palms"></div>
+
+    <!-- Начален екран -->
+    <div id="home" class="home">
+      <header class="statusbar">
+        <img class="sb-avatar" id="sbAvatar" alt="">
+        <div class="sb-who"><div class="sb-name" id="sbName"></div><div class="sb-rank" id="sbRank"></div></div>
+        <div class="sb-money"><div class="sb-points"><span id="sbStar"></span><span id="sbPoints">0</span></div><div class="sb-label">респект</div></div>
+      </header>
+
+      <div class="widget-row">
+        <div class="widget mood" id="wMood"></div>
+        <div class="widget baby" id="wBaby"></div>
       </div>
-      <div class="hud-money">
-        <div class="hud-points" id="hudPoints">0</div>
-        <div class="hud-label">респект</div>
-      </div>
-    </header>
+      <div class="widget wide" id="wNext"></div>
 
-    <nav class="tabs">
-      <button class="tab active" data-tab="missions">Мисии</button>
-      <button class="tab" data-tab="rewards">Награди</button>
-      <button class="tab" data-tab="stats">Досие</button>
-    </nav>
+      <div class="app-grid" id="appGrid"></div>
 
-    <div class="tab-body" id="tab-missions"></div>
-    <div class="tab-body hidden" id="tab-rewards"></div>
-    <div class="tab-body hidden" id="tab-stats"></div>
+      <button class="panic hidden" id="panicBtn">ЗАПОЧНА СЕ!</button>
+    </div>
 
-    <button class="fab hidden" id="fab">＋</button>
+    <!-- Отворено приложение -->
+    <div id="view" class="view hidden">
+      <div class="palms"></div>
+      <header class="view-head">
+        <button class="back" id="backBtn" aria-label="Назад"></button>
+        <div class="view-title" id="viewTitle"></div>
+        <button class="view-action hidden" id="viewAction" aria-label="Добави"></button>
+      </header>
+      <div class="view-body" id="viewBody"></div>
+    </div>
   </section>
 
   <!-- Модален прозорец -->
   <div class="modal hidden" id="modal"><div class="modal-card" id="modalCard"></div></div>
+
+  <!-- Мисията започва -->
+  <div class="cine hidden" id="cine">
+    <div class="cine-bar top"></div>
+    <div class="cine-body">
+      <img class="cine-portrait" id="cinePortrait" alt="">
+      <div class="cine-label" id="cineLabel"></div>
+      <div class="cine-title" id="cineTitle"></div>
+      <div class="cine-line" id="cineLine"></div>
+    </div>
+    <div class="cine-bar bottom"></div>
+  </div>
 
   <!-- Мисията е изпълнена -->
   <div class="passed hidden" id="passed">
@@ -84,8 +117,12 @@
       <div class="passed-title" id="passedTitle"></div>
       <div class="passed-mission" id="passedMission"></div>
       <div class="passed-points" id="passedPoints"></div>
+      <div class="passed-line" id="passedLine"></div>
     </div>
   </div>
+
+  <!-- Започна се! -->
+  <div class="alarm hidden" id="alarm"><div class="alarm-card" id="alarmCard"></div></div>
 
   <div class="toast hidden" id="toast"></div>
 
