@@ -170,7 +170,7 @@ async function compressPhoto(file, max = 900) {
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
 
 async function setupIntro() {
-  $("#introPoster").style.backgroundImage = `url("${C.images.intro || C.images.poster}")`;
+  $("#introPoster").style.backgroundImage = `url("${C.images.keyart}")`;
   $("#introTap").textContent = C.texts.introTap;
   const go = async () => { role = await store.currentRole(); role ? enterMain() : showLogin(); };
   // Интрото може да се изключи (Настройки); тогава влиза направо, ако вече е влязъл.
@@ -179,7 +179,7 @@ async function setupIntro() {
 }
 
 function showLogin() {
-  $("#loginBg").style.backgroundImage = `url("${C.images.poster}")`;
+  $("#loginBg").style.backgroundImage = `url("${C.images.keyart}")`;
   const cloud = store.mode === "cloud";
   $("#loginCloud").classList.toggle("hidden", !cloud);
   $("#loginDemo").classList.toggle("hidden", cloud);
@@ -202,7 +202,7 @@ function showLogin() {
 let unsub;
 function enterMain() {
   show("main");
-  $("#wallpaper").style.backgroundImage = `url("${C.images.poster}")`;
+  $("#wallpaper").style.backgroundImage = `url("${C.images.keyart}")`;
   $("#backBtn").innerHTML = icon("back");
   $("#backBtn").onclick = () => { sfx.tap(); closeView(); };
   unsub?.();
@@ -272,20 +272,23 @@ function tick() {
 // =====================================================================
 // Начален екран
 // =====================================================================
-// Плочките са в цветовете на постера: залез, лавандула, праскова, неон.
+// Колажът на началния екран (като ключовия арт на играта): панели с рисуван арт, тънки тъмни рамки.
+// art: картинките са в config.js → images.art; size: big/span2 (два реда), wide2 (две колони).
+const ART = () => C.images.art || {};
 const APPS = [
-  { id: "missions", name: "Мисии",     icon: "missions", bg: "linear-gradient(160deg,#ff6fb5 0%,#ff9fb0 55%,#ffc29a 100%)" },
-  { id: "story",    name: "История",   icon: "story",    bg: "linear-gradient(160deg,#9b7fd6 0%,#c6a8f0 60%,#f2b6d2 100%)" },
-  { id: "chat",     name: "Съобщения", icon: "chat",     bg: "linear-gradient(160deg,#ff8fc4 0%,#c59be6 100%)" },
-  { id: "map",      name: "Карта",     icon: "map",      bg: "linear-gradient(160deg,#8fb0f0 0%,#b9a6ee 55%,#f6b2c6 100%)" },
-  { id: "rewards",  name: C.shopName || "Ann Store",   icon: "rewards",  bg: "linear-gradient(160deg,#ffc98f 0%,#ff9fb4 100%)" },
-  { id: "cherry",   name: C.pet.name,  icon: "cherry",   bg: "linear-gradient(160deg,#ffcf9f 0%,#f5a88f 60%,#d98aa8 100%)" },
-  { id: "baby",     name: "Бебе",      icon: "baby",     bg: "linear-gradient(160deg,#ffd0e6 0%,#ff9fcb 60%,#c9a7ef 100%)" },
-  { id: "trophies", name: "Трофеи",    icon: "trophies", bg: "linear-gradient(160deg,#ffe29a 0%,#ffb38a 60%,#ff8fb4 100%)" },
-  { id: "profile",  name: "Досие",     icon: "profile",  bg: "linear-gradient(160deg,#6a4c9c 0%,#9c7fd0 60%,#e6a6cf 100%)" },
-  { id: "hero-boss",  name: C.roles.boss.name,  img: C.roles.boss.hero,  bg: "linear-gradient(160deg,#ff9fcb 0%,#c9a7ef 100%)" },
-  { id: "hero-agent", name: C.roles.agent.name, img: C.roles.agent.hero, bg: "linear-gradient(160deg,#ffc98f 0%,#9c7fd0 100%)" },
-  { id: "settings", name: "Настройки", icon: "settings", bg: "linear-gradient(160deg,#5a3f86 0%,#8f74c4 60%,#d89cc4 100%)" }
+  { id: "missions", name: "Мисии",     icon: "missions", size: "span2 big" },
+  { id: "map",      name: "Карта",     icon: "map" },
+  { id: "cherry",   name: C.pet.name,  icon: "cherry" },
+  { id: "rewards",  name: C.shopName || "Ann Store", icon: "rewards" },
+  { id: "baby",     name: "Бебе",      icon: "baby", size: "span2" },
+  { id: "profile",  name: "Досие",     icon: "profile" },
+  { id: "story",    name: "История",   icon: "story", size: "wide2" },
+  { id: "chat",     name: "Съобщения", icon: "chat", size: "wide2" },
+  // малките плочки отдолу
+  { id: "trophies", name: "Трофеи",    icon: "trophies", quick: "vi" },
+  { id: "hero-boss",  name: C.roles.boss.name,  img: C.roles.boss.avatar, quick: 1 },
+  { id: "hero-agent", name: C.roles.agent.name, img: C.roles.agent.avatar, quick: 1 },
+  { id: "settings", name: "Настройки", icon: "settings", quick: "vi2" }
 ];
 // Горната лента с раздели (плъзгане наляво/надясно сменя раздела).
 const TABS = [["map", "Карта"], ["missions", "Мисии"], ["story", "История"], ["rewards", C.shopName || "Ann Store"], ["profile", "Досие"], ["settings", "Настройки"]];
@@ -300,32 +303,59 @@ function badgeFor(id) {
   return 0;
 }
 
+// Подзаглавие на плочката: живи данни
+function tileSub(id) {
+  const active = data.quests.filter(q => ["new", "accepted"].includes(q.status)), b = babyState();
+  switch (id) {
+    case "missions": return role === "boss" ? `${active.length} активни · ${data.quests.filter(q => q.status === "review").length} за одобрение` : active.length ? `${active.length} ${active.length === 1 ? "активна" : "активни"}` : "Свободен си";
+    case "map": return cityKeys().map(k => CITIES[k].name).join(" · ");
+    case "cherry": return cherryState().say;
+    case "rewards": return `${balance().toLocaleString("bg-BG")} ♥ за харчене`;
+    case "baby": return b.born ? `${C.baby.name} е тук!` : b.days > 0 ? `${b.days} дни · ${b.week}-а седмица` : "Всеки момент!";
+    case "profile": return `${roleName("boss")} & ${roleName("agent")}`;
+    case "story": { const ch = C.chapters.find(c => chapterState(c).some(s => s.status !== "done")) || C.chapters[0]; return ch ? ch.title : ""; }
+    case "chat": { const n = unreadCount(), last = data.messages[data.messages.length - 1]; return n ? `${n} ново` : last ? `${roleName(last.from)}: ${last.text || ""}` : "Пиши на другия телефон"; }
+  }
+  return "";
+}
+
+// „Звездите за издирване“ = мисиите, които чакат (до 6, като в играта)
+const STAR = (on, c) => `<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z" fill="${on ? c : "rgba(14,9,20,.55)"}" stroke="${on ? "#fff" : "rgba(255,255,255,.35)"}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+
 function renderHome() {
-  const me = C.roles[role], e = earned(), { r } = rankOf(e), m = mood(), b = babyState();
+  const me = C.roles[role], e = earned(), { r, next } = rankOf(e), m = mood(), b = babyState();
   $("#sbAvatar").src = me.avatar;
   $("#sbName").textContent = me.name;
   $("#sbRank").textContent = role === "boss" ? me.title : r.name;
   $("#sbPoints").textContent = balance().toLocaleString("bg-BG");
   $("#sbStar").innerHTML = I(CUR.icon);
   $("#sbLabel").textContent = CUR.name;
+  const wanted = badgeFor("missions"), urgentOn = data.quests.some(q => q.urgent && ["new", "accepted"].includes(q.status));
+  $("#sbStars").innerHTML = Array.from({ length: 6 }, (_, i) => STAR(i < Math.min(6, wanted), urgentOn ? "#ff4a5e" : "#fff")).join("");
+  // Лентите: настроение (розово) и до бебето / до следващия ранг (виолетово)
+  const moodPct = Math.round(Math.min(1, m.mult / 1.5) * 100);
+  const second = b.born ? { ic: "star", pct: next ? Math.round((e - r.min) / (next.min - r.min) * 100) : 100 } : { ic: "baby", pct: Math.round(Math.min(40, b.week) / 40 * 100) };
+  $("#hudBars").innerHTML = `<button class="hud-bar" id="hbMood" aria-label="Настроение: ${esc(m.label)}"><span class="hb-ic">${icon(m.icon)}</span><span class="hb-track"><span class="hb-fill" style="width:${moodPct}%;display:block"></span></span></button>
+    <button class="hud-bar focus" id="hbBaby" aria-label="Бебето"><span class="hb-ic">${icon(second.ic)}</span><span class="hb-track"><span class="hb-fill" style="width:${second.pct}%;display:block"></span></span></button>`;
+  $("#hbMood").onclick = role === "boss" ? openMoodPicker : () => toast(`Шефката е: ${m.label}${m.mult > 1 ? ` – точките са ×${m.mult}` : ""}`, m.icon);
+  $("#hbBaby").onclick = () => openView("baby");
 
-  $("#wMood").innerHTML = `<div class="w-lbl">Настроение</div><div class="w-emoji">${icon(m.icon)}</div><div class="w-sub">${esc(m.label)}${m.mult > 1 ? ` · ×${m.mult}` : ""}</div>`;
-  $("#wMood").onclick = role === "boss" ? openMoodPicker : () => toast(`Шефката е: ${m.label}${m.mult > 1 ? ` – точките са ×${m.mult}` : ""}`, m.icon);
-  $("#wBaby").innerHTML = b.born
-    ? `<div class="w-lbl">${esc(C.baby.name)}</div><div class="w-big">${I(C.baby.icon || "baby")} Тук е!</div><div class="w-sub">Нова глава</div>`
-    : `<div class="w-lbl">${esc(C.baby.name)} идва</div><div class="w-big">${b.days > 0 ? b.days + " дни" : "Всеки момент!"}</div><div class="w-sub">${b.week}-а седмица</div>`;
-  $("#wBaby").onclick = () => openView("baby");
-
+  // Субтитър като в играта
   const active = data.quests.filter(q => ["new", "accepted"].includes(q.status));
   const urgent = active.find(q => q.urgent);
   const line = role === "agent"
-    ? (urgent ? pick(C.lines.urgent) : active.length ? `${active.length} ${active.length === 1 ? "активна мисия" : "активни мисии"}. ${pick(C.lines.newMission)}` : pick(C.lines.idle))
-    : `${roleName("agent")}: ${active.length} активни · ${data.quests.filter(q => q.status === "review").length} чакат теб`;
-  $("#wNext").innerHTML = `<img src="${role === "agent" ? C.roles.boss.avatar : C.roles.agent.avatar}" alt=""><div class="w-line">${esc(line)}</div>`;
+    ? (urgent ? `<em>${esc(roleName("boss"))}:</em> ${esc(pick(C.lines.urgent))}` : active.length ? `<em>${active.length} ${active.length === 1 ? "активна мисия" : "активни мисии"}.</em> ${esc(pick(C.lines.newMission))}` : esc(pick(C.lines.idle)))
+    : `${esc(roleName("agent"))}: <em>${active.length} активни</em> · <em>${data.quests.filter(q => q.status === "review").length} чакат теб</em>`;
+  $("#wNext").innerHTML = line;
   $("#wNext").onclick = () => openView("missions");
 
-  $("#appGrid").innerHTML = APPS.map(a => { const n = badgeFor(a.id); return `<button class="app" data-app="${a.id}"><div class="app-icon ${a.img ? "hero" : ""}" style="background:${a.bg}">${a.img ? `<img src="${a.img}" alt="">` : icon(a.icon)}</div><div class="app-name">${esc(a.name)}</div>${n ? `<span class="badge">${n}</span>` : ""}</button>`; }).join("");
-  $("#appGrid").querySelectorAll("[data-app]").forEach(b => b.onclick = () => { sfx.tap(); openView(b.dataset.app, b.querySelector(".app-icon")); });
+  // къде са лицата във всяка картина (вертикално), за да не се режат главите в плочката
+  const ART_POS = { missions: "28%", map: "50%", cherry: "36%", rewards: "15%", baby: "38%", profile: "6%", story: "42%", chat: "14%" };
+  const tile = a => { const n = badgeFor(a.id), art = ART()[a.id]; return `<button class="tile ${a.size || ""}" data-app="${a.id}" style="background-image:url('${art}');background-position:center ${ART_POS[a.id] || "40%"}"><span class="t-txt"><span class="t-name">${esc(a.name)}</span><span class="t-sub">${esc(tileSub(a.id))}</span></span>${n ? `<span class="badge">${n}</span>` : ""}</button>`; };
+  const quick = a => { const n = badgeFor(a.id); return `<button class="qt ${typeof a.quick === "string" ? a.quick : ""}" data-app="${a.id}">${a.img ? `<img src="${a.img}" alt="">` : `<span class="qt-ic">${icon(a.icon)}</span>`}<span class="qt-name">${esc(a.name)}</span>${n ? `<span class="badge">${n}</span>` : ""}</button>`; };
+  $("#appGrid").innerHTML = APPS.filter(a => !a.quick).map(tile).join("");
+  $("#quickGrid").innerHTML = APPS.filter(a => a.quick).map(quick).join("");
+  document.querySelectorAll("#appGrid [data-app], #quickGrid [data-app]").forEach(b => b.onclick = () => { sfx.tap(); openView(b.dataset.app, b); });
 
   const panic = $("#panicBtn");
   panic.classList.toggle("hidden", role !== "boss" || b.born);
@@ -360,6 +390,8 @@ function openView(id, from, quiet) {
   v.classList.remove("leave", "enter"); void v.offsetWidth; if (!quiet) v.classList.add("enter");
   v.classList.toggle("dusk", DUSK_VIEWS.has(id));
   v.classList.toggle("mapmode", id === "map");
+  const art = ART()[id] || { "hero-boss": ART().rewards, "hero-agent": ART().missions, trophies: ART().profile, chat: ART().chat }[id] || C.images.keyart;
+  v.style.setProperty("--art", `url("${art}")`);
   $("#home").classList.add("hidden"); v.classList.remove("hidden");
   const a = APPS.find(x => x.id === id);
   $("#viewTitle").textContent = a ? a.name : "";
@@ -661,8 +693,8 @@ function navUrl(q) {
   return `https://maps.apple.com/?q=${encodeURIComponent([q.location, CITIES[q.city]?.name].filter(Boolean).join(", "))}`;
 }
 const lmUrl = (city, l) => `https://maps.apple.com/?ll=${l.lat},${l.lon}&q=${encodeURIComponent(l.name + ", " + CITIES[city].name)}`;
-const mapTools = `<div class="map-tools"><button data-z="in" aria-label="Приближи">+</button><button data-z="out" aria-label="Отдалечи">−</button><button data-z="all" aria-label="Целия център">⤢</button></div>
-  <a class="map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`;
+const mapTools = `<div class="map-tools"><button data-z="in" aria-label="Приближи">+</button><button data-z="out" aria-label="Отдалечи">−</button><button data-z="all" aria-label="Целия град">⤢</button></div>
+  <a class="map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OpenFreeMap</a>`;
 const wireTools = (root, ctl) => root.querySelectorAll("[data-z]").forEach(b => b.onclick = e => { e.stopPropagation(); sfx.tap(); b.dataset.z === "in" ? ctl.zoom(1.6) : b.dataset.z === "out" ? ctl.zoom(1 / 1.6) : ctl.reset(); });
 let mapCtl = null, mapView = {};
 // Личните места (колекция places в базата; само двата профила ги виждат).
@@ -708,7 +740,7 @@ VIEWS.map = body => {
     <div class="mx-tools"><button data-z="in" aria-label="Приближи">+</button><button data-z="out" aria-label="Отдалечи">−</button><button data-z="all" aria-label="Целия град">⤢</button></div>
     ${role === "boss" ? `<button class="mx-add" id="addPlace">＋ Място</button>` : ""}
     <div class="mx-sheet ${sel || selPlace || mapSheetOpen ? "open" : ""}"><div class="mx-handle"></div>${sel || selPlace ? `<button class="mx-close" id="mxClose" aria-label="Затвори">${icon("close")}</button>` : ""}${sheet}
-      <a class="mx-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+      <a class="mx-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OpenFreeMap</a></div>
   </div>`;
 
   mapCtl?.destroy();
@@ -815,7 +847,7 @@ function openMeetForm(p) {
 VIEWS.cherry = body => {
   const s = cherryState(), c = data.meta.cherry || {};
   const meter = (lbl, v, cls) => `<div class="meter"><div class="m-lbl"><span>${lbl}</span><span>${v}%</span></div><div class="bar ${cls}"><div style="width:${v}%"></div></div></div>`;
-  body.innerHTML = `<div class="pet-hero"><img src="${C.pet.image}" alt=""><div class="ph-name">${esc(C.pet.name)}</div><div class="muted" style="font-size:12px">${esc(C.pet.breed)} · талисман на дома</div><div class="pet-say">${esc(s.say)}</div></div>
+  body.innerHTML = `<div class="pet-hero"><img src="${ART().cherry || C.pet.image}" alt=""><div class="ph-name">${esc(C.pet.name)}</div><div class="muted" style="font-size:12px">${esc(C.pet.breed)} · талисман на дома</div><div class="pet-say">${esc(s.say)}</div></div>
     <div class="card" style="margin-top:16px">${meter(I("bone") + "Ситост", s.food, "green")}${meter(I("leash") + "Разходка", s.walk, "cyan")}${meter(I("ball") + "Игра", s.play, "")}</div>
     <div class="pet-actions"><button class="btn" data-pet="fed">${I("bone")}Нахрани</button><button class="btn" data-pet="walked">${I("leash")}Разходка</button><button class="btn" data-pet="played">${I("ball")}Игра</button></div>
     <div class="stat-grid" style="margin-top:12px"><div class="stat"><div class="stat-num">${c.walks || 0}</div><div class="stat-lbl">разходки общо</div></div><div class="stat"><div class="stat-num">${c.fedAt ? fmtTime(c.fedAt) : "–"}</div><div class="stat-lbl">последно хранене</div></div></div>
@@ -832,7 +864,7 @@ VIEWS.cherry = body => {
 // ---------- Бебе ----------
 VIEWS.baby = body => {
   const b = babyState(), ch = C.chapters[0], st = ch ? chapterState(ch) : [], done = st.filter(s => s.status === "done").length;
-  body.innerHTML = (b.born
+  body.innerHTML = (ART().baby ? `<div class="baby-hero" style="background-image:url('${ART().baby}')"></div>` : "") + (b.born
     ? `<div class="baby-count"><div class="bc-num">${icon(C.baby.icon || "baby")}</div><div class="bc-lbl">${esc(C.baby.name)} е тук!</div></div>`
     : `<div class="baby-count"><div class="bc-num">${Math.max(0, b.days)}</div><div class="bc-lbl">дни до срока · ${new Date(C.baby.dueDate).toLocaleDateString("bg-BG")}</div></div>
        <div class="card"><div class="m-lbl" style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>${b.week}-а седмица</span><span>${Math.round(b.week / 40 * 100)}%</span></div><div class="bar"><div style="width:${Math.min(100, b.week / 40 * 100)}%"></div></div></div>`) +
@@ -870,7 +902,7 @@ function duoStats() {
     nego: data.quests.filter(offerOpen).length };
 }
 const meterRow = (lbl, v, txt) => `<div class="pm"><div class="pm-top"><span>${esc(lbl)}</span><b>${txt ?? v + "%"}</b></div><div class="pm-bar"><div style="width:${clamp(v)}%"></div></div></div>`;
-const topLine = () => { const b = babyState(), d = new Date(); return `<div class="dossier-top"><div><div class="dt-time">${d.toLocaleDateString("bg-BG", { weekday: "short", day: "2-digit", month: "2-digit" })} · ${fmtTime(d)}</div><div class="dt-sub">${b.born ? `${esc(C.baby.name)} е тук` : b.days > 0 ? `${b.days} дни до бебето` : "Всеки момент!"}</div></div><img src="assets/logo-poster.webp" alt="GTA Umnikovi"></div>`; };
+const topLine = () => { const b = babyState(), d = new Date(); return `<div class="dossier-top"><div><div class="dt-time">${d.toLocaleDateString("bg-BG", { weekday: "short", day: "2-digit", month: "2-digit" })} · ${fmtTime(d)}</div><div class="dt-sub">${b.born ? `${esc(C.baby.name)} е тук` : b.days > 0 ? `${b.days} дни до бебето` : "Всеки момент!"}</div></div><img src="assets/logo.webp" alt="GTA Umnikovi"></div>`; };
 
 VIEWS.profile = body => {
   const e = earned(), { r, next } = rankOf(e), s = duoStats(), m = mood(), sk = skillLevels().sort((a, b) => b.level - a.level || b.prog - a.prog);
@@ -1119,7 +1151,7 @@ function showCine(q) {
 }
 
 // Собствена композиция: двамата отблизо (duo) върху размития залез (dusk) – различен кадър от Досие.
-function setPassedBg() { const el = $("#passedBg"); el.classList.add("comp"); el.style.backgroundImage = `url("${C.images.duo}"), url("${C.images.dusk}")`; }
+function setPassedBg() { const el = $("#passedBg"); el.style.backgroundImage = `url("${C.images.passed || ART().profile}")`; }
 function showPassed(q) {
   const p = $("#passed"); p.classList.remove("fail");
   setPassedBg();

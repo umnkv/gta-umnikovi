@@ -16,26 +16,25 @@ window.APP_CONFIG = {
     boss:  { name: "Анна",   title: "Шефката",        avatar: "assets/anna-avatar.webp",   hero: "assets/anna.webp" },
     agent: { name: "Радион", title: "Главният герой", avatar: "assets/radion-avatar.webp", hero: "assets/radion.webp" }
   },
-  pet:  { name: "Чери", breed: "той-пудел", image: "assets/cherry.webp" },
+  pet:  { name: "Чери", breed: "той-пудел", image: "assets/art/cherry.webp" },
   baby: { name: "Бебето", dueDate: "2027-01-27", icon: "baby" },
 
   // ---------- Картинки ----------
   images: {
-    intro:  "assets/intro.jpg",     // интро за телефон (двамата и Чери на крайбрежната алея)
-    poster: "assets/poster.jpg",    // тапет на началния екран
+    keyart: "assets/keyart.webp",   // колажът от панели (интро, вход, тапет) – логото е отделно: assets/logo.webp
     duo:    "assets/duo.webp",      // Досие: двамата без фон
-    dusk:   "assets/menu-dusk.webp",// размит залез за менютата
-    passed: "duo+dusk",             // „Мисията е изпълнена“: собствена композиция (двамата отблизо на размития залез)
-    icon:   "assets/icon-512.png"
+    passed: "assets/art/duo.webp",  // „Мисията е изпълнена“
+    icon:   "assets/icon-512.png",
+    // Панелите на началния екран (рисуван арт в стила на постера, Nano Banana 3, 23.12.2026)
+    art: {
+      missions: "assets/art/missions.webp", map: "assets/art/map.webp", cherry: "assets/art/cherry.webp",
+      rewards: "assets/art/store.webp", baby: "assets/art/baby.webp", profile: "assets/art/duo.webp",
+      story: "assets/art/sofia.webp", chat: "assets/art/night.webp"
+    }
   },
 
-  // ---------- Цветове (пастелният залез от постера) ----------
-  colors: {
-    bg: "#2b1942", plum: "#3a2350", panel: "rgba(52,30,78,.86)", panel2: "#4a2d68", line: "rgba(255,214,236,.24)",
-    pink: "#ff8fc4", neon: "#ff3fa4", orange: "#ffb38a", yellow: "#ffd27a", cyan: "#a9c8ff",
-    lilac: "#c6a8f0", green: "#a6ecb8", red: "#ff5a7a",
-    text: "#fff4ea", muted: "#ead8f0"
-  },
+  // ---------- Цветове (от логото VI; основата е в styles.css) ----------
+  colors: {},
 
   // ---------- Карта: градовете и кой е първи ----------
   cities: ["sofia", "burgas", "gabrovo"],

@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#3a0b5c"/></linearGradient></defs>
-<rect width="200" height="200" fill="url(#a)"/><circle cx="100" cy="80" r="38" fill="#0c0219" opacity=".85"/><path d="M30 200 C35 140 165 140 170 200Z" fill="#0c0219" opacity=".85"/>
-<text x="100" y="190" text-anchor="middle" font-family="Russo One, sans-serif" font-size="22" fill="#fff">PET</text></svg>

@@ -1,10 +1,11 @@
 // =====================================================================
-//  Карти на градовете: реалната улична мрежа от OpenStreetMap
-//  (© OpenStreetMap contributors, ODbL), изтеглена веднъж и превърната
-//  в собствен векторен стил Umnikovi: файловете са в maps/<град>.svg.
-//  Тук: градовете, забележителностите (рисувани значки), карфиците,
-//  местене и приближаване. Нов град = нов запис в CITIES + нов SVG
-//  (скриптът за изграждане е описан в README).
+//  Карти на градовете: целият град (и отвъд него), свободно местене и
+//  приближаване. Двигател: MapLibre GL JS (зарежда се от CDN при първата
+//  карта) + векторните плочки на OpenFreeMap (без ключ; данни
+//  © OpenStreetMap contributors, ODbL). Стилът е наш (STYLE по-долу):
+//  тъмна графитено-синя карта като мини-картата в GTA VI.
+//  Тук: градовете, забележителностите (рисувани значки), маркерите.
+//  Нов град = нов запис в CITIES. Видът на маркерите е в maps.css.
 // =====================================================================
 const P = "#3a2350";
 const K = { cream: "#fff4ea", pink: "#ff8fc4", neon: "#ff3fa4", peach: "#ffb38a", lav: "#c6a8f0", gold: "#ffd27a",
@@ -41,9 +42,9 @@ const LM = {
 
 LM.plaj = `<path d="M-18 12 Q0 4 18 12Z" fill="#f3dcaa"/><path d="M0 12 V-10" fill="none" stroke-width="2.4"/><path d="M-16 -8 Q0 -24 16 -8 Q8 -12 0 -8 Q-8 -12 -16 -8Z" fill="${K.neon}"/><path d="M-8 -11 Q0 -20 8 -11" fill="none" stroke="${K.cream}" stroke-width="2"/>`;
 
-// ---------- градовете (рамка и забележителности с реални координати от OSM) ----------
+// ---------- градовете: рамка на целия град (с кварталите), начален изглед, забележителности ----------
 export const CITIES = {
-  sofia: { name: "София", s: 42.675, w: 23.303, n: 42.707, e: 23.347, W: 3600, H: 3538, kx: 81822.55, ky: 110574,
+  sofia: { name: "София", s: 42.60, w: 23.18, n: 42.78, e: 23.48, center: [23.3245, 42.6945], zoom: 13,
     landmarks: [
       { id: "nevski", name: "Ал. Невски", desc: "Златните куполи. Сборен пункт за всяка романтична мисия.", lat: 42.69581, lon: 23.33282 },
       { id: "nedelya", name: "Св. Неделя", desc: "Сърцето на центъра.", lat: 42.69669, lon: 23.32153 },
@@ -53,7 +54,7 @@ export const CITIES = {
       { id: "zhenski", name: "Женски пазар", desc: "Плодове, зеленчуци и всичко за пазарната мисия.", lat: 42.6994, lon: 23.3168 },
       { id: "lavov", name: "Лъвов мост", desc: "Четирите лъва над реката.", lat: 42.7046, lon: 23.3239 }
     ] },
-  burgas: { name: "Бургас", s: 42.482, w: 27.455, n: 42.512, e: 27.497, W: 3447, H: 3317, kx: 82077.651, ky: 110574,
+  burgas: { name: "Бургас", s: 42.44, w: 27.36, n: 42.57, e: 27.56, center: [27.4790, 42.4945], zoom: 13.4,
     landmarks: [
       { id: "most", name: "Мостът", desc: "Залезът над морето. Задължителна разходка.", lat: 42.4937, lon: 27.4872 },
       { id: "casino", name: "Морско казино", desc: "Входът на Морската градина.", lat: 42.49472, lon: 27.48262 },
@@ -62,7 +63,7 @@ export const CITIES = {
       { id: "katedrala", name: "Катедралата", desc: "Св. св. Кирил и Методий.", lat: 42.49620, lon: 27.47410 },
       { id: "port", name: "Морска гара", desc: "Пристанището и корабите.", lat: 42.48489, lon: 27.48264 }
     ] },
-  gabrovo: { name: "Габрово", s: 42.860, w: 25.300, n: 42.888, e: 25.336, W: 2937, H: 3096, kx: 81581.054, ky: 110574,
+  gabrovo: { name: "Габрово", s: 42.83, w: 25.27, n: 42.92, e: 25.36, center: [25.3185, 42.8745], zoom: 13.7,
     landmarks: [
       { id: "humor", name: "Дом на хумора", desc: "Единствената мисия, при която се смееш задължително.", lat: 42.87955, lon: 25.31813 },
       { id: "racho", name: "Рачо Ковача", desc: "Основателят, на камъка в Янтра.", lat: 42.87395, lon: 25.31835 },
@@ -71,79 +72,135 @@ export const CITIES = {
     ] }
 };
 
-export const proj = (k, lat, lon) => { const c = CITIES[k]; return { x: (lon - c.w) * c.kx, y: (c.n - lat) * c.ky }; };
-export const unproj = (k, x, y) => { const c = CITIES[k]; return { lat: +(c.n - y / c.ky).toFixed(6), lon: +(c.w + x / c.kx).toFixed(6) }; };
 export const inCity = (k, lat, lon) => { const c = CITIES[k]; return lat >= c.s && lat <= c.n && lon >= c.w && lon <= c.e; };
 export const cityOf = (lat, lon) => Object.keys(CITIES).find(k => inCity(k, lat, lon));
 
-const svgCache = {};
-async function loadSvg(k) { return svgCache[k] ??= fetch(`maps/${k}.svg`).then(r => { if (!r.ok) throw new Error("map " + r.status); return r.text(); }); }
+// ---------- стилът на картата (схема OpenMapTiles; цветовете са на едно място) ----------
+const M = { land: "#3b4052", resid: "#3f4558", block: "#42475b", green: "#3f5f52", grass: "#42604f", water: "#2f8c99", shore: "#63b6c0", sand: "#8a7f6a",
+  r0: "#535970", r1: "#5b6175", r2: "#747a8e", r3: "#8b91a3", r4: "#c9cbd6", r5: "#e7e1ef", casing: "#2d303e", rail: "#6d7288",
+  bld: "#4a5065", bldLine: "#5e6580", bldShade: "#272a37", street: "#d9dbe5", place: "#f3eef8", halo: "#2a2d3a", wname: "#c4e9ed", whalo: "#226a74" };
+const cls = ["get", "class"], NAME = ["coalesce", ["get", "name:bg"], ["get", "name"]], isLine = ["==", ["geometry-type"], "LineString"];
+const inCls = (...a) => ["match", cls, a, true, false];
+const byCls = (mw, tr, pr, se, te, mi, sv) => ["match", cls, "motorway", mw, "trunk", tr, "primary", pr, "secondary", se, "tertiary", te, "minor", mi, sv];
+// ширина на пътя по мащаб (px); add = колко по-широк е контурът под него
+const roadW = (add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"], ...[[9, [1.4, 1.1, .9, .5, .3, .2, .1]], [12, [3, 2.4, 2.1, 1.5, 1.1, .6, .3]], [14, [5, 4.3, 4, 3, 2.4, 1.5, .8]],
+  [16, [11, 10, 9, 7.5, 6.5, 5, 2.6]], [18, [27, 25, 23, 19, 17, 14, 8]], [20, [72, 66, 62, 52, 46, 38, 22]]].flatMap(([z, w]) => [z, add ? ["+", byCls(...w), add] : byCls(...w)])];
+const ROADS = ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"];
+const road = { "line-cap": "round", "line-join": "round" }, tunnel = ["case", ["==", ["get", "brunnel"], "tunnel"], .45, 1];
+const txt = (size, bold, extra = {}) => ({ "text-field": NAME, "text-font": [bold ? "Noto Sans Bold" : "Noto Sans Regular"], "text-size": size, ...extra });
+const ink = (color, halo = M.halo, w = 1.4) => ({ "text-color": color, "text-halo-color": halo, "text-halo-width": w });
+const L = (id, type, layer, o = {}) => ({ id, type, source: "omt", "source-layer": layer, ...o });
+const STYLE = {
+  version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: { omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
+  layers: [
+    { id: "bg", type: "background", paint: { "background-color": M.land } },
+    L("park", "fill", "park", { paint: { "fill-color": M.green, "fill-opacity": .3 } }),
+    L("landuse", "fill", "landuse", { filter: inCls("residential", "commercial", "retail", "industrial", "railway", "school", "university", "college", "hospital", "cemetery", "stadium", "pitch", "playground", "track"),
+      paint: { "fill-color": ["match", cls, "residential", M.resid, ["cemetery"], "#40574f", ["stadium", "pitch", "playground", "track"], "#476856", M.block] } }),
+    L("landcover", "fill", "landcover", { filter: inCls("wood", "grass", "sand", "wetland", "rock", "ice"),
+      paint: { "fill-color": ["match", cls, "wood", M.green, "grass", M.grass, "sand", M.sand, "wetland", "#3c5f60", "rock", "#4a4e5d", "#8089a0"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 7, .7, 11, 1] } }),
+    L("water", "fill", "water", { paint: { "fill-color": M.water } }),
+    L("shore", "line", "water", { minzoom: 9, paint: { "line-color": M.shore, "line-opacity": .6, "line-width": ["interpolate", ["linear"], ["zoom"], 9, .6, 15, 1.4] } }),
+    L("waterway", "line", "waterway", { filter: ["step", ["zoom"], ["==", cls, "river"], 12.5, true], layout: road, paint: { "line-color": M.water, "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, .55, 13, 1], "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 9, ["match", cls, "river", 1, .4], 14, ["match", cls, "river", 4, 1.4], 18, ["match", cls, "river", 12, 5]] } }),
+    L("aero-area", "fill", "aeroway", { minzoom: 11, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#464c61" } }),
+    L("aero-line", "line", "aeroway", { minzoom: 11, filter: isLine, paint: { "line-color": "#6b7187", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, ["match", cls, "runway", 2, .6], 15, ["match", cls, "runway", 22, 6]] } }),
+    L("road-area", "fill", "transportation", { minzoom: 13, filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!=", ["get", "brunnel"], "tunnel"]], paint: { "fill-color": "#484e63" } }),
+    L("bld-shade", "fill", "building", { minzoom: 15, paint: { "fill-color": M.bldShade, "fill-opacity": .75, "fill-translate": ["interpolate", ["linear"], ["zoom"], 15, ["literal", [1, 1]], 18, ["literal", [4, 4]]] } }),
+    L("path", "line", "transportation", { minzoom: 14.5, filter: ["all", isLine, inCls("path", "track")], layout: road, paint: { "line-color": "#666c81", "line-width": ["interpolate", ["linear"], ["zoom"], 14.5, .7, 18, 2.4], "line-dasharray": [2, 1.6] } }),
+    L("road-service", "line", "transportation", { minzoom: 13.5, filter: ["all", isLine, inCls("service", "busway", "raceway")], layout: road, paint: { "line-color": M.r0, "line-width": roadW(), "line-opacity": tunnel } }),
+    L("road-casing", "line", "transportation", { minzoom: 10, filter: ["all", isLine, inCls(...ROADS)], layout: road, paint: { "line-color": M.casing, "line-width": roadW(1.6), "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0, 12, .7] } }),
+    L("road", "line", "transportation", { filter: ["all", isLine, inCls(...ROADS)], layout: { ...road, "line-sort-key": byCls(6, 5, 4, 3, 2, 1, 0) },
+      paint: { "line-color": byCls(M.r5, M.r4, M.r4, M.r3, M.r2, M.r1, M.r0), "line-width": roadW(), "line-opacity": tunnel } }),
+    L("rail", "line", "transportation", { minzoom: 10, filter: ["all", isLine, inCls("rail")], paint: { "line-color": M.rail, "line-opacity": .8, "line-width": ["interpolate", ["linear"], ["zoom"], 10, .6, 16, 1.6], "line-dasharray": [4, 3] } }),
+    L("bld", "fill", "building", { minzoom: 13.5, paint: { "fill-color": M.bld, "fill-outline-color": M.bldLine, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 14.5, 1] } }),
+    L("border", "line", "boundary", { filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]], paint: { "line-color": "#8d93a8", "line-opacity": .6, "line-width": 1, "line-dasharray": [3, 2] } }),
+    L("water-name", "symbol", "water_name", { minzoom: 9, filter: ["!", isLine], layout: txt(["interpolate", ["linear"], ["zoom"], 9, 11, 15, 14], false, { "text-letter-spacing": .08, "text-max-width": 7 }), paint: ink(M.wname, M.whalo, 1) }),
+    L("water-line", "symbol", "water_name", { minzoom: 12, filter: isLine, layout: txt(12, false, { "text-letter-spacing": .08, "symbol-placement": "line" }), paint: ink(M.wname, M.whalo, 1) }),
+    L("street-minor", "symbol", "transportation_name", { minzoom: 15, filter: inCls("minor", "service", "path", "track"), layout: txt(["interpolate", ["linear"], ["zoom"], 15, 10, 18, 13], false, { "symbol-placement": "line", "symbol-spacing": 300, "text-letter-spacing": .02 }), paint: ink(M.street, M.halo, 1.3) }),
+    L("street", "symbol", "transportation_name", { minzoom: 13, filter: inCls("motorway", "trunk", "primary", "secondary", "tertiary"), layout: txt(["interpolate", ["linear"], ["zoom"], 13, 10.5, 18, 14.5], false, { "symbol-placement": "line", "symbol-spacing": 320, "text-letter-spacing": .02 }), paint: ink(M.street, M.halo, 1.4) }),
+    L("station", "symbol", "poi", { minzoom: 14, filter: ["all", ["==", cls, "railway"], ["==", ["get", "subclass"], "station"]], layout: txt(11, false, { "text-max-width": 8 }), paint: ink("#c9cbd6") }),
+    L("airport", "symbol", "aerodrome_label", { minzoom: 10, layout: txt(11, true, { "text-transform": "uppercase", "text-letter-spacing": .1, "text-max-width": 8 }), paint: ink("#c9cbd6") }),
+    L("place-hood", "symbol", "place", { minzoom: 11.5, filter: inCls("suburb", "quarter", "neighbourhood"), layout: txt(["interpolate", ["linear"], ["zoom"], 11.5, 10, 16, 13.5], true, { "text-transform": "uppercase", "text-letter-spacing": .14, "text-max-width": 7, "symbol-sort-key": ["coalesce", ["get", "rank"], 20] }),
+      paint: { ...ink(M.place, M.halo, 1.5), "text-opacity": .9 } }),
+    L("place-town", "symbol", "place", { minzoom: 7, filter: inCls("town", "village", "hamlet"), layout: txt(["interpolate", ["linear"], ["zoom"], 7, ["match", cls, "town", 11, 9.5], 14, ["match", cls, "town", 16, 13]], true, { "text-transform": "uppercase", "text-letter-spacing": .12, "text-max-width": 7, "symbol-sort-key": ["coalesce", ["get", "rank"], 20] }), paint: ink(M.place, M.halo, 1.5) }),
+    L("place-city", "symbol", "place", { maxzoom: 14, filter: inCls("city"), layout: txt(["interpolate", ["linear"], ["zoom"], 4, 11, 12, 21], true, { "text-transform": "uppercase", "text-letter-spacing": .16, "symbol-sort-key": ["coalesce", ["get", "rank"], 20] }), paint: ink(M.place, M.halo, 1.8) }),
+    L("place-country", "symbol", "place", { maxzoom: 7, filter: inCls("country"), layout: txt(13, true, { "text-transform": "uppercase", "text-letter-spacing": .22, "text-max-width": 6 }), paint: ink("#c9cbd6", M.halo, 1.5) })
+  ]
+};
 
-const badge = l => `<g class="lm" data-lm="${l.id}"><circle r="27" fill="${K.cream}" stroke="${K.neon}" stroke-width="3.5"/><g transform="scale(.82)" stroke="${P}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id] || ""}</g><text class="lm-lbl" y="44" text-anchor="middle">${l.name}</text></g>`;
-const pin = (attrs, cls = "") => `<g class="mpin ${cls}" ${attrs}><ellipse cy="2" rx="9" ry="3.4" fill="${P}" opacity=".35"/><g class="mpin-b"><path d="M0 0 C0 0 -16 -20 -16 -30 A16 16 0 0 1 16 -30 C16 -20 0 0 0 0Z" fill="${K.neon}" stroke="#fff" stroke-width="3"/><circle cy="-30" r="6" fill="#fff"/></g></g>`;
+// ---------- MapLibre: зарежда се веднъж, при първата карта ----------
+const GL = "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl";
+let glP = null;
+const loadGL = () => glP ??= new Promise((ok, no) => {
+  if (window.maplibregl) return ok();
+  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: GL + ".css" });
+  const js = Object.assign(document.createElement("script"), { src: GL + ".js", async: true });
+  const t = setTimeout(() => no(new Error("map timeout")), 15000);
+  js.onload = () => { clearTimeout(t); window.maplibregl ? ok() : no(new Error("map lib")); };
+  js.onerror = () => { clearTimeout(t); js.remove(); css.remove(); no(new Error("map load")); };
+  document.head.prepend(css); document.head.append(js);   // CSS-ът на MapLibre преди нашия maps.css
+}).catch(e => { glP = null; throw e; });
+
+// ---------- маркерите (HTML; видът е в maps.css) ----------
+const badge = l => `<i class="gmk-d"><svg viewBox="-27 -27 54 54" aria-hidden="true"><g transform="translate(0 4) scale(.8)" stroke="${P}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id] || ""}</g></svg></i><b class="gmk-lbl">${l.name}</b>`;
+const blip = p => `<i class="gmk-d" style="background:${p.color}"><svg viewBox="0 0 64 64" aria-hidden="true">${p.body}</svg></i><b class="gmk-lbl">${p.name}</b>`;
+const drop = (dot, ring) => `${ring ? `<i class="gmk-ring"></i>` : ""}<svg class="gmk-t" viewBox="-19 -49 38 51" aria-hidden="true"><path d="M0 0 C0 0 -16 -19 -16 -30 A16 16 0 0 1 16 -30 C16 -19 0 0 0 0Z" fill="#ff4fa0" stroke="#1e1f2b" stroke-width="2.2"/><circle cy="-30" r="${dot ? 6.5 : 5}" fill="${dot ? "#fff" : "none"}" stroke="#fff" stroke-width="${dot ? 0 : 3}"/></svg>`;
+
+// Картите се пазят и се използват повторно: приложението пречертава екрана при всяко докосване,
+// а нова WebGL карта всеки път би примигвала. destroy() само освобождава картата.
+const pool = [];
+const release = r => { r.marks.forEach(m => m.remove()); r.marks = []; r.opts = {}; r.busy = false;
+  if (pool.filter(x => !x.busy).length > 2) { pool.splice(pool.indexOf(r), 1); r.map.remove(); } };
+function makeRec() {
+  const box = document.createElement("div"); box.className = "gmap";
+  const map = new maplibregl.Map({ container: box, style: STYLE, center: [25.3, 42.7], zoom: 6, minZoom: 4, maxZoom: 19, maxPitch: 0,
+    attributionControl: false, dragRotate: false, touchPitch: false, pitchWithRotate: false, fadeDuration: 150 });
+  map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+  const r = { map, box, k: null, opts: {}, marks: [], busy: false };
+  const near = () => box.classList.toggle("z-lbl", map.getZoom() >= 14);
+  map.on("click", e => r.opts.onTap?.({ lat: +e.lngLat.lat.toFixed(6), lon: +e.lngLat.lng.toFixed(6) }));
+  map.on("move", () => { const c = map.getCenter(); r.opts.onView?.({ center: [c.lng, c.lat], zoom: map.getZoom() }); });
+  map.on("zoom", near); r.near = near;
+  pool.push(r); return r;
+}
 
 // Монтира картата в el. opts: { pins:[{id,lat,lon,urgent}], places:[{id,lat,lon,name,color,body}], pick:{lat,lon}|null,
-//   sel (забележителност), selPlace, selPin, markScale, onTap(hit) }
-// hit = { lm } | { pin } | { place } | { lat, lon }. Връща { zoom(f), reset(), destroy() }.
+//   sel (забележителност), selPlace, selPin, markScale, onTap(hit), onView(view), view }
+// hit = { lm } | { pin } | { place } | { lat, lon }. view = { center:[lon,lat], zoom } (каквото е дал onView).
+// Връща { zoom(f), reset(), focus(lat,lon), destroy() } или null, ако картата не се зареди.
 export async function mountMap(el, k, opts = {}) {
-  const c = CITIES[k];
-  el.innerHTML = `<div class="map-loading">Зареждам картата…</div>`;
-  let text; try { text = await loadSvg(k); } catch { el.innerHTML = `<div class="map-loading">Картата не се зареди. Провери интернета.</div>`; return null; }
-  el.innerHTML = text;
-  const svg = el.querySelector("svg"); svg.classList.add("osm");
-  const ov = document.createElementNS("http://www.w3.org/2000/svg", "g"); ov.setAttribute("class", "ov"); svg.appendChild(ov);
-  const marks = [];
-  const place = (html, lat, lon, extra = "") => { const p = proj(k, lat, lon); ov.insertAdjacentHTML("beforeend", `<g class="mk ${extra}" data-x="${p.x}" data-y="${p.y}">${html}</g>`); marks.push(ov.lastElementChild); };
-  c.landmarks.forEach(l => place(badge(l), l.lat, l.lon, l.id === opts.sel ? "sel" : ""));
-  (opts.places || []).forEach(p => place(`<g class="pl" data-place="${p.id}"><path d="M0 0 C-6 -10 -24 -18 -24 -34 A24 24 0 0 1 24 -34 C24 -18 6 -10 0 0Z" fill="#fff" stroke="${p.color}" stroke-width="5"/><svg x="-17" y="-51" width="34" height="34" viewBox="0 0 64 64">${p.body}</svg><text class="pl-lbl" y="18" text-anchor="middle">${p.name}</text></g>`, p.lat, p.lon, `pinmk plmk${p.id === opts.selPlace ? " sel" : ""}`));
-  (opts.pins || []).forEach(q => place(pin(`data-pin="${q.id}"`, q.urgent ? "urgent" : ""), q.lat, q.lon, `pinmk${q.id === opts.selPin ? " sel" : ""}`));
-  if (opts.pick) place(pin(`data-pick="1"`), opts.pick.lat, opts.pick.lon, "pinmk");
-  ov.querySelectorAll(".mk.sel").forEach(m => ov.appendChild(m));
+  const c = CITIES[k], fail = () => { el.innerHTML = `<div class="map-loading">Картата не се зареди. Провери интернета.</div>`; return null; };
+  if (!window.maplibregl) { el.innerHTML = `<div class="map-loading">Зареждам картата…</div>`; try { await loadGL(); } catch { return fail(); } }
+  if (!el.isConnected) return null;
+  pool.forEach(r => { if (r.busy && !r.box.isConnected) release(r); });   // забравена карта от предишен екран
+  let r; try { r = pool.find(x => !x.busy) || makeRec(); } catch { return fail(); }
+  const { map, box } = r; r.busy = true; r.opts = opts;
+  el.replaceChildren(box); map.resize();
+  // изглед: върнатият от onView; иначе карфицата (ако има) или центърът на града
+  const v = opts.view?.center ? opts.view : opts.pick ? { center: [opts.pick.lon, opts.pick.lat], zoom: 15 } : { center: c.center, zoom: c.zoom };
+  const at = map.getCenter(), same = r.k === k && Math.abs(at.lng - v.center[0]) < 1e-7 && Math.abs(at.lat - v.center[1]) < 1e-7 && Math.abs(map.getZoom() - v.zoom) < 1e-4;
+  r.k = k; if (!same) map.jumpTo(v);   // същият изглед: не пипаме (не прекъсваме текущо приближаване)
+  r.near();
 
-  // изглед: [x, y, w, h] в метри
-  const full = [0, 0, c.W, c.H], minW = 260;
-  let vb = opts.view ? opts.view.slice() : (() => { const pts = c.landmarks.map(l => proj(k, l.lat, l.lon)); const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length; const w = c.W / 2.2, h = w * (el.clientHeight || 1) / (el.clientWidth || 1); return [cx - w / 2, cy - h / 2, w, h]; })();
-  const clamp = () => { const ar = el.clientHeight / el.clientWidth || 1; vb[2] = Math.max(minW, Math.min(c.W * 1.05, vb[2])); vb[3] = vb[2] * ar;
-    vb[0] = Math.max(-vb[2] * .3, Math.min(c.W - vb[2] * .7, vb[0])); vb[1] = Math.max(-vb[3] * .3, Math.min(c.H - vb[3] * .7, vb[1])); };
-  const apply = () => { if (!el.isConnected || !el.clientWidth || !el.clientHeight) return; clamp(); svg.setAttribute("viewBox", vb.map(v => v.toFixed(1)).join(" "));
-    const s = vb[2] / el.clientWidth; // метри на пиксел
-    // opts.markScale: размер на маркерите (картата на цял екран ги иска по-малки); избраният е по-голям
-    const ms = opts.markScale || 1;
-    marks.forEach(m => m.setAttribute("transform", `translate(${m.dataset.x} ${m.dataset.y}) scale(${(s * ms * (m.classList.contains("pinmk") ? 1 : .8) * (m.classList.contains("sel") ? 1.3 : 1)).toFixed(3)})`));
-    svg.classList.toggle("z-far", s > 4.2); svg.classList.toggle("z-near", s < 1.6); opts.onView?.(vb.slice()); };
-  const toMap = (cx, cy) => { const r = svg.getBoundingClientRect(); return [vb[0] + (cx - r.left) / r.width * vb[2], vb[1] + (cy - r.top) / r.height * vb[3]]; };
-  const zoomAt = (f, cx, cy) => { const [mx, my] = toMap(cx, cy); const nw = Math.max(minW, Math.min(c.W * 1.05, vb[2] / f)); const r = nw / vb[2]; vb = [mx - (mx - vb[0]) * r, my - (my - vb[1]) * r, nw, vb[3] * r]; apply(); };
+  const ms = Math.max(.8, opts.markScale || 1);   // най-малко 24 px диск, за да се уцелва с пръст
+  const mark = (html, lat, lon, kind, hit, on, anchor = "center") => {
+    const e = document.createElement("div"); e.className = `gmk ${kind}${on ? " sel" : ""}`; e.style.setProperty("--s", ms); e.innerHTML = html;
+    if (hit) { let dn = null;
+      e.addEventListener("pointerdown", ev => { dn = [ev.clientX, ev.clientY]; });
+      e.addEventListener("click", ev => { ev.stopPropagation(); if (dn && Math.hypot(ev.clientX - dn[0], ev.clientY - dn[1]) > 8) return; r.opts.onTap?.(hit); }); }
+    r.marks.push(new maplibregl.Marker({ element: e, anchor }).setLngLat([lon, lat]).addTo(map));
+  };
+  c.landmarks.forEach(l => mark(badge(l), l.lat, l.lon, "gmk-lm", { lm: l.id }, l.id === opts.sel));
+  (opts.places || []).forEach(p => mark(blip(p), p.lat, p.lon, "gmk-pl", { place: p.id }, p.id === opts.selPlace));
+  (opts.pins || []).forEach(q => mark(drop(false, q.urgent), q.lat, q.lon, `gmk-pin${q.urgent ? " urgent" : ""}`, { pin: q.id }, q.id === opts.selPin, "bottom"));
+  if (opts.pick) mark(drop(true), opts.pick.lat, opts.pick.lon, "gmk-pin gmk-pick", null, false, "bottom");
 
-  // жестове: влачене, щипване, колелце, двойно докосване, докосване
-  const pts = new Map(); let start = null, moved = false, lastTap = 0, pinch = null;
-  svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, vb: vb.slice() }; moved = false; }
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), vb: vb.slice(), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; moved = true; } });
-  svg.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); const r = svg.getBoundingClientRect();
-    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const dd = Math.hypot(a[0] - b[0], a[1] - b[1]); vb = pinch.vb.slice(); const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-      vb[0] -= (cx - pinch.cx) / r.width * vb[2]; vb[1] -= (cy - pinch.cy) / r.height * vb[3]; zoomAt(dd / pinch.d, cx, cy); return; }
-    if (pts.size === 1 && start) { const dx = e.clientX - start.x, dy = e.clientY - start.y; if (Math.hypot(dx, dy) > 6) moved = true;
-      if (moved) { vb = [start.vb[0] - dx / r.width * start.vb[2], start.vb[1] - dy / r.height * start.vb[3], start.vb[2], start.vb[3]]; apply(); } } });
-  const up = e => { const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
-    if (was === 1 && !moved && e.type === "pointerup") {
-      const now = Date.now();
-      if (now - lastTap < 300) { zoomAt(2, e.clientX, e.clientY); lastTap = 0; return; }
-      lastTap = now;
-      const t = document.elementFromPoint(e.clientX, e.clientY), lm = t?.closest?.("[data-lm]"), pn = t?.closest?.("[data-pin]"), pl = t?.closest?.("[data-place]");
-      if (pn) return opts.onTap?.({ pin: pn.dataset.pin });
-      if (pl) return opts.onTap?.({ place: pl.dataset.place });
-      if (lm) return opts.onTap?.({ lm: lm.dataset.lm });
-      const [mx, my] = toMap(e.clientX, e.clientY); opts.onTap?.(unproj(k, mx, my)); }
-    if (pts.size === 1) { const [p] = [...pts.values()]; start = { x: p[0], y: p[1], vb: vb.slice() }; } };
-  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-  svg.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : .8, e.clientX, e.clientY); }, { passive: false });
-  const ro = new ResizeObserver(() => apply()); ro.observe(el);
-  apply();
-  const centre = () => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const live = () => r.busy && r.opts === opts;
   return {
-    zoom: f => zoomAt(f, ...centre()),
-    reset: () => { vb = full.slice(); apply(); },
-    focus: (lat, lon, w = 700) => { const p = proj(k, lat, lon); const h = w * el.clientHeight / el.clientWidth; vb = [p.x - w / 2, p.y - h / 2, w, h]; apply(); },
-    destroy: () => ro.disconnect()
+    zoom: f => live() && map.easeTo({ zoom: map.getZoom() + Math.log2(f), duration: 260 }),
+    reset: () => live() && map.fitBounds([[c.w, c.s], [c.e, c.n]], { padding: 16, duration: 600 }),
+    focus: (lat, lon) => live() && map.flyTo({ center: [lon, lat], zoom: Math.max(16, map.getZoom()), duration: 700 }),
+    destroy: () => { if (live()) release(r); }
   };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#3a2350">
+<meta name="theme-color" content="#231533">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,28 +13,17 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Pacifico&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="maps.css">
 <script src="config.js"></script>
 </head>
 <body>
-  <!-- Филтри за рисувания вид (ръчно трептене + твърда лилава сянка) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="hand" x="-15%" y="-15%" width="135%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feDropShadow in="d" dx="1.6" dy="2.6" stdDeviation="0" flood-color="#4a2a6e" flood-opacity=".55"/>
-    </filter>
-    <filter id="handMap" x="-5%" y="-5%" width="110%" height="115%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feDropShadow in="d" dx="1.4" dy="2.2" stdDeviation="0" flood-color="#4a2a6e" flood-opacity=".4"/>
-    </filter>
-  </svg>
   <!-- Интро -->
   <section id="intro" class="screen active">
     <div class="intro-poster" id="introPoster"></div>
     <div class="intro-shade"></div>
+    <img class="intro-logo" src="assets/logo.webp" alt="GTA Umnikovi">
     <div class="intro-content">
       <div class="intro-tap" id="introTap"></div>
     </div>
@@ -44,7 +33,7 @@
   <section id="login" class="screen">
     <div class="login-bg" id="loginBg"></div>
     <div class="login-box">
-      <img class="login-logo" src="assets/logo-poster.webp" alt="GTA Umnikovi">
+      <img class="login-logo" src="assets/logo.webp" alt="GTA Umnikovi">
       <div id="loginCloud" class="stack">
         <input id="loginEmail" type="email" placeholder="Име за вход" autocomplete="username" autocapitalize="off">
         <input id="loginPass" type="password" placeholder="Парола" autocomplete="current-password">
@@ -68,17 +57,19 @@
     <div id="home" class="home">
       <header class="statusbar">
         <img class="sb-avatar" id="sbAvatar" alt="">
-        <div class="sb-who"><div class="sb-name" id="sbName"></div><div class="sb-rank" id="sbRank"></div></div>
-        <div class="sb-money"><div class="sb-points"><span id="sbStar"></span><span id="sbPoints">0</span></div><div class="sb-label" id="sbLabel">точки любов</div></div>
+        <div class="sb-who"><div class="sb-name" id="sbName"></div><div class="sb-rank" id="sbRank"></div><div class="hud-bars" id="hudBars"></div></div>
+        <div class="sb-money"><div class="sb-stars" id="sbStars"></div><div class="sb-points"><span id="sbStar"></span><span id="sbPoints">0</span></div><div class="sb-label" id="sbLabel">точки любов</div></div>
       </header>
 
+      <img class="home-logo" src="assets/logo.webp" alt="GTA Umnikovi">
       <div class="widget-row">
         <div class="widget mood" id="wMood"></div>
         <div class="widget baby" id="wBaby"></div>
       </div>
       <div class="widget wide" id="wNext"></div>
 
-      <div class="app-grid" id="appGrid"></div>
+      <div class="mosaic" id="appGrid"></div>
+      <div class="quick" id="quickGrid"></div>
 
       <button class="panic hidden" id="panicBtn">ЗАПОЧНА СЕ!</button>
     </div>

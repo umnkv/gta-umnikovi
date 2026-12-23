@@ -1,0 +1,51 @@
+/* =====================================================================
+   Картата (maps.js, MapLibre GL): контейнерът и маркерите в стила на
+   мини-картата на GTA VI. Зарежда се след styles.css и надписва
+   старите правила за картата там (.map-stage, .map-wrap, .map-attr).
+   ===================================================================== */
+.map-stage, .mx-stage.map-stage, .map-wrap, .view.mapmode { background: #3b4052; }
+.map-stage { touch-action: none; }
+.map-loading { color: #f3eef8; text-align: center; padding: 0 20px; }
+.gmap, .gmap.maplibregl-map { position: absolute; inset: 0; width: 100%; height: 100%; background: #3b4052; font-family: Inter, system-ui, sans-serif; }
+.gmap .maplibregl-canvas { outline: none; }
+.gmap .maplibregl-canvas-container.maplibregl-interactive { cursor: grab; }
+.gmap .maplibregl-canvas-container.maplibregl-interactive:active { cursor: grabbing; }
+.gmap .maplibregl-control-container { display: none; }
+
+/* Приписването в прозореца за избор на място (в пълния екран е в долния панел) */
+.map-attr { color: rgba(243,238,248,.85); background: rgba(30,31,43,.72); font-weight: 600; font-size: 10.5px; padding: 2px 7px; border-radius: 8px; }
+
+/* При увеличен текст модалният прозорец е с CSS zoom, а MapLibre смята докосванията в неувеличени пиксели: връщаме картата на 1:1 */
+.fs-1 .modal-card .map-wrap { zoom: calc(1 / 1.1); }
+.fs-2 .modal-card .map-wrap { zoom: calc(1 / 1.2); }
+
+/* ---------- маркери: малки дискове с тънък тъмен контур ---------- */
+.gmk { --s: 1; --k: 1; position: absolute; top: 0; left: 0; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.gmk.sel { --k: 1.3; z-index: 6; }
+.gmk-pl { z-index: 2; } .gmk-pin { z-index: 3; } .gmk-pick { z-index: 5; pointer-events: none; }
+.gmk::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%; }   /* по-голяма цел за пръста */
+.gmk-d { display: block; box-sizing: border-box; width: calc(30px * var(--s) * var(--k)); height: calc(30px * var(--s) * var(--k)); border-radius: 50%;
+  background: #fff4ea; border: 1.5px solid #1e1f2b; box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 2px 5px rgba(15,16,24,.55); transition: width .18s, height .18s; }
+.gmk-d svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gmk-lm .gmk-d svg { padding: 6%; box-sizing: border-box; }
+/* иконата на мястото е едноцветна (currentColor) → бяла върху диска в цвета на категорията; филтърът избелва и стари цветни икони */
+.gmk-pl .gmk-d { color: #fff; }
+.gmk-pl .gmk-d svg { padding: 14%; box-sizing: border-box; color: #fff; filter: grayscale(1) brightness(2.3) contrast(1.15); }
+.gmk-pl .gmk-d svg g { filter: none; }
+.gmk.sel .gmk-d { border-color: #fff; box-shadow: 0 0 0 2px #ff4fa0, 0 0 14px rgba(255,79,160,.75), 0 2px 6px rgba(15,16,24,.6); }
+.gmk-t { display: block; width: calc(27px * var(--s) * var(--k)); height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(15,16,24,.5)); transition: width .18s; }
+.gmk.sel .gmk-t { filter: drop-shadow(0 0 7px rgba(255,79,160,.9)); }
+.gmk-pick .gmk-t { animation: gmkDrop .4s cubic-bezier(.3,1.5,.5,1) both; transform-origin: 50% 100%; }
+@keyframes gmkDrop { from { transform: translateY(-14px) scale(.7); opacity: 0; } }
+.gmk-ring { position: absolute; left: 50%; top: 39%; width: calc(26px * var(--s) * var(--k)); height: calc(26px * var(--s) * var(--k)); margin: calc(-13px * var(--s) * var(--k)) 0 0 calc(-13px * var(--s) * var(--k));
+  border-radius: 50%; border: 2.5px solid #ff3b3b; box-sizing: border-box; pointer-events: none; animation: gmkPulse 1.3s ease-out infinite; }
+@keyframes gmkPulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+
+/* Надписи под забележителностите и местата: от мащаб 14 нагоре (клас .z-lbl) и винаги за избрания */
+.gmk-lbl { display: none; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; pointer-events: none;
+  font-family: "HelveticaNeue-CondensedBold", "Arial Narrow", "Roboto Condensed", Inter, system-ui, sans-serif; font-stretch: condensed; font-style: normal; font-weight: 800; font-size: 11.5px; line-height: 1.1;
+  letter-spacing: .05em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px #14151e, 0 0 3px #14151e, 0 0 6px rgba(20,21,30,.9); }
+.gmap.z-lbl .gmk-lbl, .gmk.sel .gmk-lbl { display: block; }
+.gmk.sel .gmk-lbl { font-size: 13px; }
+.no-labels .gmk:not(.sel) .gmk-lbl { display: none; }
+@media (prefers-reduced-motion: reduce) { .gmk-ring, .gmk-pick .gmk-t { animation: none; } .gmk-d, .gmk-t { transition: none; } }

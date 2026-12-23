@@ -1,83 +1,85 @@
 // =====================================================================
-//  Рисувани икони в стила на постера (пастелен залез, лилави сенки,
-//  розов неон). Всичко е SVG: контур в тъмно лилаво, леко „ръчно“
-//  трептене и твърда лилава сянка (филтър #hand в index.html).
+//  Икони в езика на HUD-а на GTA VI: чисти едноцветни глифове като
+//  blip-овете на картата. Всичко е SVG 64×64 само с currentColor –
+//  цветът идва от CSS (color), без филтри, сенки и вградени цветове.
+//  Линия 4.5 със заоблени краища; плътни силуети (F), където се четат
+//  по-добре (сърце, звезда, пин, корона, сирена, пламък, палма).
 //  icon("map") → <svg>…</svg>. Нова икона = нов ред в G.
 // =====================================================================
-const P = "#3a2350";                       // контур
-const K = { cream: "#fff4ea", pink: "#ff8fc4", neon: "#ff3fa4", peach: "#ffb38a", lav: "#c6a8f0",
-  gold: "#ffd27a", brown: "#a85a32", tan: "#c97a48", green: "#9fd8a8", sky: "#9fc9ff", plum: P, red: "#ff6b81" };
+const A = `fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"`;
+const F = `fill="currentColor"`;                    // плътно, с контур (заобля ъглите)
+const FN = `fill="currentColor" stroke="none"`;     // плътно, без контур
 
-const face = (inner, skin = K.peach) => `<circle cx="32" cy="33" r="23" fill="${skin}"/><circle cx="19" cy="39" r="4" fill="${K.pink}" stroke="none" opacity=".7"/><circle cx="45" cy="39" r="4" fill="${K.pink}" stroke="none" opacity=".7"/>${inner}`;
-const heart = (x, y, s = 1, f = K.neon) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 6 C-9 0 -8 -7 -3.5 -7 C-1 -7 0 -4.5 0 -4.5 C0 -4.5 1 -7 3.5 -7 C8 -7 9 0 0 6Z" fill="${f}"/>`;
+const heart = (x, y, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 9 C-8 3 -11 -1 -11 -5 A5.5 5.5 0 0 1 0 -6 A5.5 5.5 0 0 1 11 -5 C11 -1 8 3 0 9Z" ${FN}/>`;
+const face = (inner, cx = 32, cy = 32, r = 24) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>${inner}`;
 
 const G = {
-  missions: `<circle cx="30" cy="34" r="22" fill="${K.cream}"/><circle cx="30" cy="34" r="15" fill="${K.pink}"/><circle cx="30" cy="34" r="8" fill="${K.cream}"/><circle cx="30" cy="34" r="3" fill="${K.neon}"/><path d="M30 34 L52 12" fill="none"/><path d="M47 8 L56 8 L56 17 L52 12Z" fill="${K.peach}"/>`,
-  story: `<path d="M7 18 Q19 12 32 19 Q45 12 57 18 V49 Q45 43 32 50 Q19 43 7 49Z" fill="${K.cream}"/><path d="M32 19V50" fill="none"/><path d="M13 27 Q19 25 26 28 M13 34 Q19 32 26 35 M38 28 Q45 25 51 27 M38 35 Q45 32 51 34" fill="none" stroke="${K.lav}" stroke-width="2.4"/>`,
-  chat: `<path d="M12 12 H52 A6 6 0 0 1 58 18 V40 A6 6 0 0 1 52 46 H30 L17 56 V46 H12 A6 6 0 0 1 6 40 V18 A6 6 0 0 1 12 12Z" fill="${K.cream}"/>${heart(32, 30, 1.5)}`,
-  map: `<path d="M7 17 L21 11 L42 17 L57 11 V47 L42 53 L21 47 L7 53Z" fill="${K.cream}"/><path d="M21 11V47 M42 17V53" fill="none" stroke-width="2"/><path d="M11 42 Q20 31 29 37 T50 27" fill="none" stroke="${K.pink}" stroke-width="3" stroke-dasharray="3 4"/><path d="M45 5 A8 8 0 0 1 53 13 C53 19 45 27 45 27 C45 27 37 19 37 13 A8 8 0 0 1 45 5Z" fill="${K.neon}"/><circle cx="45" cy="13" r="3" fill="${K.cream}"/>`,
-  rewards: `<rect x="12" y="27" width="40" height="28" rx="3" fill="${K.pink}"/><rect x="9" y="19" width="46" height="10" rx="3" fill="${K.peach}"/><rect x="28.5" y="19" width="7" height="36" fill="${K.cream}"/><path d="M32 19 C23 6 12 12 21 19Z M32 19 C41 6 52 12 43 19Z" fill="${K.neon}"/>`,
-  cherry: `<circle cx="15" cy="35" r="9" fill="${K.brown}"/><circle cx="49" cy="35" r="9" fill="${K.brown}"/><circle cx="23" cy="16" r="7" fill="${K.brown}"/><circle cx="32" cy="12" r="8" fill="${K.brown}"/><circle cx="41" cy="16" r="7" fill="${K.brown}"/><ellipse cx="32" cy="35" rx="14" ry="15" fill="${K.tan}"/><circle cx="26" cy="32" r="2.6" fill="${P}" stroke="none"/><circle cx="38" cy="32" r="2.6" fill="${P}" stroke="none"/><ellipse cx="32" cy="39.5" rx="3.6" ry="2.6" fill="${P}"/><path d="M29.5 44 Q32 51 34.5 44Z" fill="${K.pink}"/>`,
-  baby: `<path d="M27 17 Q27 6 32 6 Q37 6 37 17Z" fill="${K.peach}"/><rect x="20" y="16" width="24" height="8" rx="3" fill="${K.pink}"/><rect x="22" y="23" width="20" height="33" rx="7" fill="${K.cream}"/><path d="M23 38 H41 V49 A6 6 0 0 1 35 55 H29 A6 6 0 0 1 23 49Z" fill="${K.lav}" stroke="none"/><path d="M22 23 H42 V49 A7 7 0 0 1 35 56 H29 A7 7 0 0 1 22 49Z" fill="none"/><path d="M36 30 H42 M38 36 H42" fill="none" stroke-width="2"/>`,
-  trophies: `<path d="M20 11 H44 V24 A12 12 0 0 1 20 24Z" fill="${K.gold}"/><path d="M20 15 H13 A6.5 6.5 0 0 0 20 29 M44 15 H51 A6.5 6.5 0 0 1 44 29" fill="none"/><rect x="29" y="35" width="6" height="8" fill="${K.gold}"/><rect x="20" y="43" width="24" height="9" rx="2" fill="${K.pink}"/><path d="M32 15 L34 20 L39 20 L35 23 L36.5 28 L32 25 L27.5 28 L29 23 L25 20 L30 20Z" fill="${K.cream}" stroke-width="1.6"/>`,
-  profile: `<rect x="7" y="13" width="50" height="38" rx="5" fill="${K.cream}"/><rect x="12" y="19" width="17" height="21" rx="3" fill="${K.lav}"/><circle cx="20.5" cy="26" r="4.5" fill="${K.peach}"/><path d="M13.5 40 Q20.5 30 27.5 40" fill="${K.peach}"/><path d="M34 23 H51 M34 30 H47 M34 37 H50" fill="none" stroke="${K.pink}" stroke-width="3"/><rect x="12" y="44" width="40" height="3" rx="1.5" fill="${K.neon}" stroke="none"/>`,
+  missions: `<circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4" ${FN}/>`,
+  story: `<path d="M32 18 C26 12 16 11 7 13 V47 C16 45 26 46 32 52 C38 46 48 45 57 47 V13 C48 11 38 12 32 18Z M32 18 V52"/>`,
+  chat: `<path d="M14 9 H50 A8 8 0 0 1 58 17 V37 A8 8 0 0 1 50 45 H31 L17 57 V45 H14 A8 8 0 0 1 6 37 V17 A8 8 0 0 1 14 9Z"/><circle cx="21" cy="27" r="3.4" ${FN}/><circle cx="32" cy="27" r="3.4" ${FN}/><circle cx="43" cy="27" r="3.4" ${FN}/>`,
+  map: `<path d="M7 16 L23 10 L41 16 L57 10 V48 L41 54 L23 48 L7 54Z M23 10 V48 M41 16 V54"/>`,
+  rewards: `<rect x="7" y="21" width="50" height="11" rx="3"/><path d="M13 32 V56 H51 V32 M32 21 V56"/><path d="M32 21 C25 6 12 9 17 17 C19 20 26 21 32 21 C38 21 45 20 47 17 C52 9 39 6 32 21Z"/>`,
+  cherry: `<path d="M21 12 H43 A7 7 0 0 1 50 19 V36 A18 18 0 0 1 14 36 V19 A7 7 0 0 1 21 12Z"/><path d="M15 13 C6 13 4 22 5 33 C6 39 13 39 14 33Z M49 13 C58 13 60 22 59 33 C58 39 51 39 50 33Z" ${F}/><circle cx="25" cy="29" r="3" ${FN}/><circle cx="39" cy="29" r="3" ${FN}/><path d="M27.5 39 H36.5 L32 44.5Z" ${F}/>`,
+  baby: `<path d="M26 15 V12 A6 6 0 0 1 38 12 V15"/><rect x="19" y="16" width="26" height="8" rx="3" ${F}/><path d="M22 26 V50 A8 8 0 0 0 30 58 H34 A8 8 0 0 0 42 50 V26"/><path d="M33 36 H42 M33 45 H42"/>`,
+  trophies: `<path d="M20 9 H44 V24 A12 12 0 0 1 20 24Z" ${F}/><path d="M19 14 H10 V17 A10 10 0 0 0 20 27 M45 14 H54 V17 A10 10 0 0 1 44 27"/><path d="M32 36 V46 M20 55 H44 M25 55 V51 A5 5 0 0 1 30 46 H34 A5 5 0 0 1 39 51 V55"/>`,
+  profile: `<circle cx="32" cy="20" r="10.5" ${F}/><path d="M11 55 A21 19 0 0 1 53 55Z" ${F}/>`,
 
   // категории
-  shop: `<path d="M6 13 H14 L21 41 H48 L55 21 H17" fill="none"/><path d="M18 21 H55 L48 41 H22Z" fill="${K.peach}"/><circle cx="25" cy="17" r="5" fill="${K.green}"/><circle cx="34" cy="15" r="6" fill="${K.red}"/><rect x="40" y="9" width="7" height="12" rx="2" fill="${K.cream}"/><circle cx="25" cy="49" r="4.5" fill="${K.cream}"/><circle cx="44" cy="49" r="4.5" fill="${K.cream}"/>`,
-  home: `<path d="M15 29 V55 H49 V29 L32 13Z" fill="${K.cream}"/><path d="M8 32 L32 10 L56 32" fill="none" stroke-width="4"/><rect x="26.5" y="39" width="11" height="16" rx="2" fill="${K.pink}"/>${heart(32, 28, 1.1)}`,
-  romance: `<path d="M32 34 V58" fill="none" stroke-width="3"/><path d="M32 47 Q19 46 17 36 Q28 36 32 47Z" fill="${K.green}"/><path d="M32 52 Q44 50 47 41 Q36 41 32 52Z" fill="${K.green}"/><path d="M19 21 A13 13 0 0 0 45 21 Q45 7 32 7 Q19 7 19 21Z" fill="${K.neon}"/><path d="M32 12 Q25 16 31 20 Q38 24 31 28" fill="none" stroke-width="2"/><path d="M19 21 Q25 26 32 22 Q39 26 45 21" fill="none" stroke-width="2"/>`,
-  pet: `<path d="M20 45 Q32 26 44 45 Q46 54 38 53 Q32 50 26 53 Q18 54 20 45Z" fill="${K.brown}"/><ellipse cx="16" cy="31" rx="5" ry="6.5" fill="${K.brown}"/><ellipse cx="26" cy="20" rx="5.5" ry="7" fill="${K.brown}"/><ellipse cx="38" cy="20" rx="5.5" ry="7" fill="${K.brown}"/><ellipse cx="48" cy="31" rx="5" ry="6.5" fill="${K.brown}"/>`,
-  food: `<path d="M42 41 L58 54" fill="none" stroke-width="7"/><path d="M42 41 L58 54" fill="none" stroke="${K.lav}" stroke-width="3"/><circle cx="28" cy="32" r="19" fill="${K.lav}"/><path d="M15 32 Q14 20 26 20 Q37 19 40 28 Q43 41 29 43 Q16 44 15 32Z" fill="${K.cream}"/><circle cx="28" cy="31" r="6" fill="${K.gold}"/>`,
+  shop: `<path d="M5 11 H13 L20 41 H48 L55 20 H16"/><circle cx="24" cy="52" r="5" ${FN}/><circle cx="45" cy="52" r="5" ${FN}/>`,
+  home: `<path d="M6 31 L32 8 L58 31 M14 26 V56 H26 V41 H38 V56 H50 V26"/>`,
+  romance: `<path d="M32 36 V59 M32 51 C24 51 19 47 18 41 M32 55 C40 55 45 51 46 45"/><path d="M18 12 C22 12 25 14 27 17 C28 12 30 8 32 6 C34 8 36 12 37 17 C39 14 42 12 46 12 V20 A14 14 0 0 1 18 20Z" ${F}/>`,
+  pet: `<path d="M32 31 C22 31 15 42 17 49 C19 56 27 54 32 54 C37 54 45 56 47 49 C49 42 42 31 32 31Z" ${FN}/><ellipse cx="12.5" cy="30" rx="5.5" ry="7" ${FN}/><ellipse cx="24" cy="17" rx="6" ry="7.5" ${FN}/><ellipse cx="40" cy="17" rx="6" ry="7.5" ${FN}/><ellipse cx="51.5" cy="30" rx="5.5" ry="7" ${FN}/>`,
+  food: `<path d="M15 8 V20 A7.5 7.5 0 0 0 30 20 V8 M22.5 8 V57"/><path d="M43 57 V8 C51 12 54 24 52 35 H43"/>`,
 
   // настроения
-  happy: face(`<path d="M21 28 Q24 24 27 28 M37 28 Q40 24 43 28" fill="none"/><path d="M21 38 Q32 50 43 38Z" fill="${K.cream}"/>`),
-  love: face(`${heart(24, 28, 1, K.neon)}${heart(40, 28, 1, K.neon)}<path d="M23 40 Q32 48 41 40" fill="none"/>`),
-  tired: face(`<path d="M20 30 H28 M36 30 H44" fill="none"/><ellipse cx="32" cy="42" rx="4" ry="3" fill="${K.cream}"/><path d="M46 6 H54 L46 14 H54 M38 2 H43 L38 7 H43" fill="none" stroke="${K.lav}" stroke-width="2.6"/>`),
-  angry: face(`<path d="M19 23 L28 27 M45 23 L36 27" fill="none" stroke-width="3"/><circle cx="24" cy="31" r="2.5" fill="${P}" stroke="none"/><circle cx="40" cy="31" r="2.5" fill="${P}" stroke="none"/><path d="M23 45 Q32 37 41 45" fill="none"/>`, "#ff9e8f"),
-  sweet: face(`<path d="M21 28 Q24 24 27 28 M37 28 Q40 24 43 28" fill="none"/><path d="M25 39 Q32 45 39 39" fill="none"/><rect x="40" y="38" width="16" height="20" rx="2" transform="rotate(18 48 48)" fill="${K.brown}"/><path d="M42 44 L55 48 M40 50 L53 54" fill="none" stroke="${K.tan}" stroke-width="2" transform="rotate(18 48 48)"/>`),
+  happy: face(`<circle cx="23" cy="26" r="3.4" ${FN}/><circle cx="41" cy="26" r="3.4" ${FN}/><path d="M19 37 Q32 51 45 37"/>`),
+  love: face(`${heart(22.5, 27, .68)}${heart(41.5, 27, .68)}<path d="M22 40 Q32 48 42 40"/>`),
+  tired: face(`<path d="M15 34 Q19.5 38 24 34 M32 34 Q36.5 38 41 34 M23 47 H33"/><path d="M45 5 H58 L45 19 H58"/>`, 28, 37, 22),
+  angry: face(`<path d="M17 21 L27 26 M47 21 L37 26"/><circle cx="24" cy="31" r="3.2" ${FN}/><circle cx="40" cy="31" r="3.2" ${FN}/><path d="M22 46 Q32 37 42 46"/>`),
+  sweet: face(`<path d="M17 28 Q22 22 27 28 M37 28 Q42 22 47 28 M19 37 H45"/><path d="M26 37 H38 V43 A6 6 0 0 1 26 43Z" ${F}/>`),
 
   // трофеи
-  ten: `<path d="M32 4 L39 14 L51 12 L50 24 L60 32 L50 40 L51 52 L39 50 L32 60 L25 50 L13 52 L14 40 L4 32 L14 24 L13 12 L25 14Z" fill="${K.gold}"/><text x="32" y="39" text-anchor="middle" font-family="Russo One, sans-serif" font-size="19" fill="${P}" stroke="none">10</text>`,
-  stopwatch: `<rect x="27" y="5" width="10" height="6" rx="2" fill="${K.pink}"/><path d="M32 11 V15" fill="none"/><circle cx="32" cy="36" r="21" fill="${K.cream}"/><circle cx="32" cy="36" r="16" fill="none" stroke="${K.lav}" stroke-width="2"/><path d="M32 36 V24 M32 36 L41 41" fill="none" stroke-width="3"/><circle cx="32" cy="36" r="2.5" fill="${K.neon}"/>`,
-  siren: `<path d="M8 14 L14 19 M56 14 L50 19 M32 3 V10" fill="none" stroke="${K.gold}" stroke-width="3.4"/><path d="M18 45 V32 A14 14 0 0 1 46 32 V45Z" fill="${K.neon}"/><path d="M25 31 A7 7 0 0 1 32 24" fill="none" stroke="${K.cream}" stroke-width="3"/><rect x="11" y="45" width="42" height="9" rx="2.5" fill="${K.lav}"/>`,
-  flame: `<path d="M32 5 C43 19 51 28 47 42 A15 15 0 0 1 17 42 C15 32 22 27 25 19 C29 26 33 25 32 5Z" fill="${K.peach}"/><path d="M32 30 C38 37 40 41 38 47 A6.5 6.5 0 0 1 26 47 C25 42 29 39 32 30Z" fill="${K.gold}"/>`,
+  ten: `<circle cx="32" cy="32" r="25"/><path d="M19 25 L25 21 V43"/><rect x="33" y="21" width="13" height="22" rx="6.5"/>`,
+  stopwatch: `<circle cx="32" cy="36" r="21"/><path d="M26 5 H38 M32 5 V15 M49 17 L53 13 M32 36 L40 27"/>`,
+  siren: `<path d="M32 4 V10 M9 13 L14 18 M55 13 L50 18"/><path d="M19 42 V32 A13 13 0 0 1 45 32 V42Z" ${F}/><rect x="9" y="49" width="46" height="9" rx="3" ${FN}/>`,
+  flame: `<path d="M33 5 C45 17 52 28 48 42 A16 16 0 0 1 16 42 C14 33 19 27 23 20 C26 25 30 26 32 22 C34 17 34 11 33 5Z" ${F}/>`,
 
   // лични места на картата
-  cafe: `<path d="M12 24 H44 V40 A14 14 0 0 1 30 54 H26 A14 14 0 0 1 12 40Z" fill="${K.cream}"/><path d="M44 28 H48 A6 6 0 0 1 48 40 H43" fill="none" stroke-width="3.4"/><path d="M14 30 H42 V40 A12 12 0 0 1 30 52 H26 A12 12 0 0 1 14 40Z" fill="${K.brown}" stroke="none" opacity=".85"/><path d="M22 18 Q18 13 22 9 M30 18 Q26 13 30 8 M38 18 Q34 13 38 9" fill="none" stroke="${K.lav}" stroke-width="2.6"/>${heart(28, 40, .9, K.pink)}`,
-  mall: `<path d="M12 22 H52 L48 56 H16Z" fill="${K.pink}"/><path d="M22 26 V18 A10 10 0 0 1 42 18 V26" fill="none" stroke-width="3.4"/><circle cx="22" cy="27" r="2.6" fill="${K.cream}"/><circle cx="42" cy="27" r="2.6" fill="${K.cream}"/><path d="M24 40 L29 45 L40 34" fill="none" stroke="${K.cream}" stroke-width="3.4"/>`,
-  work: `<rect x="8" y="22" width="48" height="32" rx="5" fill="${K.lav}"/><path d="M24 22 V16 A4 4 0 0 1 28 12 H36 A4 4 0 0 1 40 16 V22" fill="none" stroke-width="3.4"/><path d="M8 34 H56" fill="none"/><rect x="28" y="30" width="8" height="8" rx="2" fill="${K.gold}"/>`,
-  special: `<path d="M32 4 L37 22 L56 22 L41 33 L47 52 L32 41 L17 52 L23 33 L8 22 L27 22Z" fill="${K.gold}"/>${heart(32, 30, 1.25, K.neon)}<path d="M52 6 L54 11 L59 12 L54 14 L52 19 L50 14 L45 12 L50 11Z" fill="${K.cream}" stroke-width="1.6"/>`,
-  meet: `<path d="M16 58 V8" fill="none" stroke-width="3.6"/><path d="M16 9 Q28 3 36 9 T56 9 V31 Q48 37 36 31 T16 31Z" fill="${K.neon}"/>${heart(30, 20, 1, K.cream)}${heart(42, 21, .8, K.cream)}<ellipse cx="16" cy="58" rx="9" ry="3" fill="${K.lav}"/>`,
+  cafe: `<path d="M9 25 H44 V38 A16 16 0 0 1 28 54 H25 A16 16 0 0 1 9 38Z"/><path d="M44 29 H48 A7 7 0 0 1 48 43 H43"/><path d="M20 16 Q17 12 20 7 M33 16 Q30 12 33 7"/>`,
+  mall: `<path d="M10 22 H54 L51 57 H13Z"/><path d="M22 31 V18 A10 10 0 0 1 42 18 V31"/>`,
+  work: `<rect x="6" y="20" width="52" height="35" rx="6"/><path d="M23 20 V15 A5 5 0 0 1 28 10 H36 A5 5 0 0 1 41 15 V20 M6 36 H58"/>`,
+  special: `<path d="M25 7 C27 21 31 25 45 27 C31 29 27 33 25 47 C23 33 19 29 5 27 C19 25 23 21 25 7Z" ${F}/><path d="M47 35 C48 42 50 44 57 45 C50 46 48 48 47 55 C46 48 44 46 37 45 C44 44 46 42 47 35Z" ${F}/>`,
+  meet: `<path d="M14 58 V7"/><path d="M14 9 H53 L43 22 L53 35 H14Z" ${F}/>`,
   // разни
-  pin: `<path d="M32 4 A16 16 0 0 1 48 20 C48 33 32 58 32 58 C32 58 16 33 16 20 A16 16 0 0 1 32 4Z" fill="${K.neon}"/><circle cx="32" cy="20" r="6.5" fill="${K.cream}"/>`,
-  compass: `<circle cx="32" cy="32" r="24" fill="${K.cream}"/><circle cx="32" cy="32" r="18" fill="none" stroke="${K.lav}" stroke-width="2"/><path d="M32 12 L38 32 L32 52 L26 32Z" fill="${K.pink}"/><path d="M32 12 L38 32 H26Z" fill="${K.neon}"/><circle cx="32" cy="32" r="3" fill="${K.cream}"/>`,
-  hourglass: `<path d="M16 6 H48 M16 58 H48" fill="none" stroke-width="4"/><path d="M19 7 Q19 24 32 32 Q45 24 45 7Z M19 57 Q19 40 32 32 Q45 40 45 57Z" fill="${K.cream}"/><path d="M24 14 H40 Q38 22 32 26 Q26 22 24 14Z M22 56 Q24 46 32 44 Q40 46 42 56Z" fill="${K.peach}" stroke="none"/>`,
-  check: `<circle cx="32" cy="32" r="23" fill="${K.green}"/><path d="M20 33 L28 41 L45 23" fill="none" stroke="${K.cream}" stroke-width="6"/><path d="M20 33 L28 41 L45 23" fill="none" stroke-width="2"/>`,
-  star: `<path d="M32 5 L39.5 22 L58 23.5 L44 36 L48.5 54.5 L32 44.5 L15.5 54.5 L20 36 L6 23.5 L24.5 22Z" fill="${K.gold}"/><path d="M24 26 L30 25" fill="none" stroke="${K.cream}" stroke-width="3"/>`,
-  phone: `<rect x="17" y="5" width="30" height="54" rx="7" fill="${K.lav}"/><rect x="21" y="12" width="22" height="36" rx="3" fill="${K.cream}"/><circle cx="32" cy="53" r="2.5" fill="${K.cream}"/>${heart(32, 31, 1.2)}`,
-  camera: `<rect x="6" y="18" width="52" height="34" rx="6" fill="${K.lav}"/><path d="M21 18 L25 11 H39 L43 18" fill="${K.pink}"/><circle cx="32" cy="35" r="11" fill="${K.cream}"/><circle cx="32" cy="35" r="6" fill="${K.neon}"/><circle cx="49" cy="25" r="2.5" fill="${K.cream}"/>`,
-  crown: `<path d="M8 22 L20 34 L32 14 L44 34 L56 22 L51 50 H13Z" fill="${K.gold}"/><rect x="13" y="47" width="38" height="7" rx="2" fill="${K.pink}"/><circle cx="32" cy="38" r="4" fill="${K.neon}"/><circle cx="8" cy="20" r="3.5" fill="${K.pink}"/><circle cx="32" cy="11" r="3.5" fill="${K.pink}"/><circle cx="56" cy="20" r="3.5" fill="${K.pink}"/>`,
-  heart: heart(32, 34, 3.4),
-  car: `<path d="M6 40 V33 Q6 29 11 28 L18 18 Q21 15 26 15 H40 Q45 15 48 19 L54 28 Q58 29 58 33 V40Z" fill="${K.lav}"/><path d="M21 27 L25 20 H31 V27Z M35 27 V20 H40 Q43 20 45 23 L47 27Z" fill="${K.sky}"/><circle cx="18" cy="41" r="7" fill="${P}"/><circle cx="18" cy="41" r="3" fill="${K.cream}"/><circle cx="46" cy="41" r="7" fill="${P}"/><circle cx="46" cy="41" r="3" fill="${K.cream}"/><path d="M53 32 H58" fill="none" stroke="${K.gold}" stroke-width="3"/>`,
+  pin: `<path fill-rule="evenodd" d="M32 4 A19 19 0 0 1 51 23 C51 37 32 60 32 60 C32 60 13 37 13 23 A19 19 0 0 1 32 4Z M32 15.5 A7.5 7.5 0 1 0 32 30.5 A7.5 7.5 0 1 0 32 15.5Z" ${FN}/>`,
+  compass: `<circle cx="32" cy="32" r="25"/><path d="M43 21 L36.5 36.5 L21 43 L27.5 27.5Z" ${F}/>`,
+  hourglass: `<path d="M14 7 H50 M14 57 H50 M19 7 V14 C19 24 32 26 32 32 C32 38 19 40 19 50 V57 M45 7 V14 C45 24 32 26 32 32 C32 38 45 40 45 50 V57"/>`,
+  check: `<path d="M10 34 L25 49 L54 16" stroke-width="6"/>`,
+  star: `<path d="M32 6 L39.5 22.5 L57.5 24.5 L44 36.5 L48 54.5 L32 45.5 L16 54.5 L20 36.5 L6.5 24.5 L24.5 22.5Z" ${F}/>`,
+  phone: `<rect x="15" y="5" width="34" height="54" rx="8"/><path d="M28 49 H36"/>`,
+  camera: `<path d="M6 22 A5 5 0 0 1 11 17 H19 L24 10 H40 L45 17 H53 A5 5 0 0 1 58 22 V48 A5 5 0 0 1 53 53 H11 A5 5 0 0 1 6 48Z"/><circle cx="32" cy="34" r="9.5"/>`,
+  crown: `<path d="M8 19 L20 31 L32 11 L44 31 L56 19 L51 45 H13Z" ${F}/><path d="M14 54 H50"/>`,
+  heart: heart(32, 33, 2.4),
+  car: `<path d="M5 43 V35 Q5 30 10 29 L17 18 Q20 14 26 14 H39 Q45 14 48 18 L55 29 Q59 30 59 35 V43Z"/><path d="M12 29 H52"/><circle cx="18" cy="45" r="6.5" ${FN}/><circle cx="46" cy="45" r="6.5" ${FN}/>`,
   cart: "", // попълва се отдолу
-  pharmacy: `<rect x="8" y="8" width="48" height="48" rx="10" fill="${K.cream}"/><path d="M26 16 H38 V26 H48 V38 H38 V48 H26 V38 H16 V26 H26Z" fill="${K.green}"/>`,
-  hospital: `<path d="M10 56 V22 H54 V56Z" fill="${K.cream}"/><rect x="22" y="8" width="20" height="14" fill="${K.pink}"/><path d="M28 10 V20 M36 10 V20 M28 15 H36" fill="none" stroke="${K.cream}" stroke-width="2.6"/><path d="M16 30 H24 M16 38 H24 M40 30 H48 M40 38 H48" fill="none" stroke="${K.sky}" stroke-width="4"/><rect x="27" y="42" width="10" height="14" fill="${K.lav}"/>`,
-  fuel: `<rect x="12" y="10" width="26" height="46" rx="4" fill="${K.peach}"/><rect x="17" y="16" width="16" height="12" rx="2" fill="${K.cream}"/><path d="M38 22 H44 Q48 22 48 26 V44 Q48 48 52 48 Q55 48 55 44 V20 L49 14" fill="none" stroke-width="3"/><rect x="8" y="54" width="34" height="5" rx="2" fill="${K.lav}"/>`,
-  bone: `<path d="M18 22 A6 6 0 1 1 22 14 L42 34 A6 6 0 1 1 50 38 A6 6 0 1 1 42 46 L22 26 A6 6 0 1 1 14 22 A6 6 0 0 1 18 22Z" fill="${K.cream}"/>`,
-  leash: `<circle cx="20" cy="18" r="10" fill="none" stroke="${K.neon}" stroke-width="5"/><circle cx="20" cy="18" r="10" fill="none"/><path d="M26 26 Q40 34 36 46" fill="none" stroke-width="3"/><ellipse cx="38" cy="50" rx="13" ry="8" fill="${K.brown}"/><circle cx="48" cy="44" r="6" fill="${K.brown}"/>`,
-  ball: `<circle cx="32" cy="34" r="20" fill="#d9f27a"/><path d="M15 24 Q32 34 15 46 M49 22 Q32 34 49 46" fill="none" stroke="${K.cream}" stroke-width="3"/><path d="M15 24 Q32 34 15 46 M49 22 Q32 34 49 46" fill="none" stroke-width="1.6"/>`,
-  candle: `<rect x="22" y="28" width="20" height="28" rx="3" fill="${K.cream}"/><path d="M32 6 C38 14 38 20 32 24 C26 20 26 14 32 6Z" fill="${K.gold}"/><path d="M32 24 V28" fill="none"/><path d="M22 36 Q32 40 42 36" fill="none" stroke="${K.pink}" stroke-width="3"/>`,
-  movie: `<rect x="8" y="24" width="48" height="30" rx="3" fill="${K.lav}"/><path d="M8 14 L54 8 L56 18 L10 24Z" fill="${K.cream}"/><path d="M18 13 L23 22 M30 11.5 L35 20.5 M42 10 L47 19" fill="none" stroke-width="2.4"/>${heart(32, 40, 1.3)}`,
-  send: `<path d="M6 30 L58 8 L44 56 L32 38Z" fill="${K.cream}"/><path d="M32 38 L58 8" fill="none"/><path d="M32 38 L30 52 L38 44" fill="${K.pink}"/>`,
-  back: `<path d="M40 10 L18 32 L40 54" fill="none" stroke="${K.cream}" stroke-width="9"/><path d="M40 10 L18 32 L40 54" fill="none" stroke-width="2.4"/>`,
-  plus: `<path d="M32 10 V54 M10 32 H54" fill="none" stroke="${K.cream}" stroke-width="10"/><path d="M32 10 V54 M10 32 H54" fill="none" stroke-width="2.4"/>`,
-  close: `<path d="M14 14 L50 50 M50 14 L14 50" fill="none" stroke="${K.cream}" stroke-width="9"/><path d="M14 14 L50 50 M50 14 L14 50" fill="none" stroke-width="2.4"/>`,
-  palm: `<path d="M30 60 Q33 40 30 22" fill="none" stroke="${K.brown}" stroke-width="5"/><path d="M30 22 Q16 12 4 20 Q18 18 30 22 Q22 6 8 6 Q24 10 30 22 Q36 4 52 6 Q38 12 30 22 Q46 12 60 22 Q44 18 30 22Z" fill="${K.lav}"/>`,
-  lock: `<rect x="14" y="28" width="36" height="28" rx="5" fill="${K.lav}"/><path d="M22 28 V20 A10 10 0 0 1 42 20 V28" fill="none" stroke-width="4"/><circle cx="32" cy="41" r="4" fill="${K.cream}"/>`,
+  pharmacy: `<path d="M24 8 H40 V24 H56 V40 H40 V56 H24 V40 H8 V24 H24Z" ${F}/>`,
+  hospital: `<rect x="8" y="8" width="48" height="48" rx="10"/><path d="M32 20 V44 M20 32 H44" stroke-width="7"/>`,
+  fuel: `<path d="M10 56 V14 A5 5 0 0 1 15 9 H31 A5 5 0 0 1 36 14 V56 M5 56 H41 M10 28 H36"/><path d="M36 33 H41 A4 4 0 0 1 45 37 V45 A4.5 4.5 0 0 0 54 45 V23 L47 16"/>`,
+  bone: `<g transform="rotate(-45 32 32)"><rect x="13" y="25.5" width="38" height="13" ${FN}/><circle cx="12" cy="24" r="8.5" ${FN}/><circle cx="12" cy="40" r="8.5" ${FN}/><circle cx="52" cy="24" r="8.5" ${FN}/><circle cx="52" cy="40" r="8.5" ${FN}/></g>`,
+  leash: `<path d="M39 39 C29 29 7 27 7 15 A9.5 9.5 0 0 1 26 13 C28 23 33 31 39 39 L44 44"/><circle cx="50" cy="50" r="7.5"/>`,
+  ball: `<circle cx="32" cy="32" r="25"/><path d="M14 15 Q30 32 14 49 M50 15 Q34 32 50 49"/>`,
+  candle: `<rect x="16" y="31" width="32" height="27" rx="5"/><path d="M32 24 V31"/><path d="M32 5 C39 13 39 19 32 23 C25 19 25 13 32 5Z" ${F}/>`,
+  movie: `<path d="M8 15 L52 6 L54 15 L10 24Z" ${F}/><rect x="7" y="29" width="50" height="28" rx="5"/><path d="M28 37 L38 43 L28 49Z" ${F}/>`,
+  send: `<path d="M57 7 L6 28 L27 37 L36 58Z M27 37 L57 7"/>`,
+  back: `<path d="M40 10 L18 32 L40 54" stroke-width="6"/>`,
+  plus: `<path d="M32 10 V54 M10 32 H54" stroke-width="6"/>`,
+  close: `<path d="M14 14 L50 50 M50 14 L14 50" stroke-width="6"/>`,
+  palm: `<path d="M30 60 C33 47 33 35 30 24" stroke-width="6"/><path d="M30 23 Q16 12 4 21 Q18 18 30 23 Q22 6 8 6 Q24 10 30 23 Q36 4 53 6 Q38 12 30 23 Q46 12 60 23 Q44 18 30 23Z" ${F}/>`,
+  lock: `<rect x="12" y="29" width="40" height="28" rx="6" ${F}/><path d="M21 28 V20 A11 11 0 0 1 43 20 V28"/>`,
   // v5: настройки, ваучер, контраоферта, точки любов
-  settings: `<path d="M28 6 H36 L37.5 13 L43 15.5 L49 11.5 L54.5 17 L50.5 23 L53 28.5 L60 30 V38 L53 39.5 L50.5 45 L54.5 51 L49 56.5 L43 52.5 L37.5 55 L36 62 H28 L26.5 55 L21 52.5 L15 56.5 L9.5 51 L13.5 45 L11 39.5 L4 38 V30 L11 28.5 L13.5 23 L9.5 17 L15 11.5 L21 15.5 L26.5 13Z" fill="${K.lav}"/><circle cx="32" cy="34" r="10" fill="${K.cream}"/>${heart(32, 35, 1.1)}`,
-  voucher: `<path d="M6 18 H58 V28 A5 5 0 0 0 58 38 V48 H6 V38 A5 5 0 0 0 6 28Z" fill="${K.cream}"/><path d="M42 19 V47" fill="none" stroke="${K.pink}" stroke-width="2.4" stroke-dasharray="3 3"/>${heart(24, 34, 1.8)}<path d="M48 27 H53 M48 33 H53 M48 39 H53" fill="none" stroke="${K.lav}" stroke-width="2.4"/>`,
-  offer: `<rect x="4" y="8" width="38" height="26" rx="7" fill="${K.cream}"/>${heart(23, 22, 1.5)}<rect x="22" y="30" width="38" height="26" rx="7" fill="${K.pink}"/><circle cx="41" cy="43" r="7" fill="${K.gold}"/><path d="M48 14 Q56 16 55 25 M52 22 L55 26 L58 21" fill="none" stroke-width="3"/>`
+  settings: `<circle cx="32" cy="32" r="14" stroke-width="9"/><path d="M49 32 H57 M7 32 H15 M32 7 V15 M32 49 V57 M44 44 L49.7 49.7 M20 20 L14.3 14.3 M44 20 L49.7 14.3 M20 44 L14.3 49.7" stroke-width="9" stroke-linecap="butt"/>`,
+  voucher: `<path d="M6 15 H58 V26 A6 6 0 0 0 58 38 V49 H6 V38 A6 6 0 0 0 6 26Z"/><path d="M41 24 V41" stroke-dasharray="0.1 8.5"/>${heart(23, 32.5, .75)}`,
+  offer: `<path d="M9 21 H54 M43 10 L54 21 L43 32 M55 43 H10 M21 32 L10 43 L21 54"/>`
 };
 G.lovepts = G.heart;
 G.cart = G.shop;
@@ -89,10 +91,10 @@ G.fed = G.bone; G.walked = G.leash; G.played = G.ball; G.spa = G.candle;
 export const ICON_NAMES = Object.keys(G);
 export const REWARD_ICONS = ["gift", "heart", "crown", "romance", "food", "spa", "movie", "car", "star", "bone"];
 
-export const iconBody = name => G[name] ? `<g filter="url(#hand)" stroke="${P}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${G[name]}</g>` : "";
+export const iconBody = name => G[name] ? `<g ${A}>${G[name]}</g>` : "";
 
 export function icon(name, cls = "ico") {
   const g = G[name];
   if (!g) return `<span class="${cls} txt">${name ?? ""}</span>`;   // стари емоджита от базата
-  return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#hand)" stroke="${P}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${g}</g></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" ${A}>${g}</svg>`;
 }
