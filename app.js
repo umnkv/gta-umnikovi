@@ -1,6 +1,6 @@
 import { createStore } from "./store.js";
-import { icon, REWARD_ICONS } from "./icons.js";
-import { CITIES, citySvg, pinSvg } from "./maps.js";
+import { icon, iconBody, REWARD_ICONS } from "./icons.js";
+import { CITIES, mountMap } from "./maps.js";
 
 const C = window.APP_CONFIG;
 const $ = s => document.querySelector(s);
@@ -203,7 +203,7 @@ function react() {
   }
   for (const m of data.messages) {
     const key = "m" + m.id; if (seen.has(key)) continue; markSeen(key);
-    if (m.from !== role && view !== "chat") { sfx.ping(); toast(`${roleName(m.from)}: ${m.text}`, "chat"); }
+    if (m.from !== role && view !== "chat") { sfx.ping(); toast(`${roleName(m.from)}: ${m.text}`, m.type === "meet" ? "meet" : "chat"); }
   }
   const em = data.meta.emergency;
   if (em?.active) showAlarm(); else $("#alarm").classList.add("hidden");
@@ -340,7 +340,7 @@ function missionCard(q) {
   if (role === "boss" && q.status === "review") actions = `<button class="btn primary" data-act="approve" data-id="${q.id}">Одобри</button><button class="btn" data-act="return" data-id="${q.id}">Върни</button>`;
   if (role === "boss" && ["new", "accepted"].includes(q.status)) actions = `<button class="btn small" data-act="delete" data-id="${q.id}">Отмени мисията</button>`;
   if (q.location && q.status !== "passed") actions = `<a class="btn small" href="${navUrl(q)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a>` + actions;
-  if (q.pin && q.status !== "passed") actions = `<button class="btn small" data-act="onmap" data-id="${q.id}">${I("map")} На картата</button>` + actions;
+  if (q.pin?.lat && q.status !== "passed") actions = `<button class="btn small" data-act="onmap" data-id="${q.id}">${I("map")} На картата</button>` + actions;
   const items = (q.items || []).map((it, i) => `<button class="m-item ${it.done ? "done" : ""}" ${canTick ? `data-tick="${q.id}" data-i="${i}"` : "disabled"}><span class="box">${it.done ? "✓" : ""}</span>${esc(it.t)}</button>`).join("");
   return `<div class="mission ${q.status} ${q.urgent ? "urgent" : ""}">
     <div class="m-top"><div class="m-head"><div class="m-cat">${icon(c.icon)}</div><div><div class="status ${q.urgent && q.status !== "passed" ? "urg" : q.status}">${q.urgent && q.status !== "passed" ? "Спешно · " : ""}${statusTxt}</div><div class="m-title">${esc(q.title)}</div></div></div><div class="m-stars">${stars(q.stars)}</div></div>
@@ -388,7 +388,7 @@ function missionAction(act, id) {
     showCine(q);
   }
   if (act === "done") openDoneForm(q);
-  if (act === "onmap") { mapCity = q.city; mapSel = "q" + q.id; openView("map"); }
+  if (act === "onmap") { mapCity = q.city; mapSel = "q" + q.id; mapView[q.city] = null; openView("map"); setTimeout(() => mapCtl?.focus(q.pin.lat, q.pin.lon), 400); }
   if (act === "approve") {
     const done = { ...q, doneAt: q.doneAt || Date.now() }, pts = pointsFor(done);
     store.quests.update(id, { status: "passed", passedAt: Date.now(), points: pts, moodAtPass: mood().id }); markSeen(id + "passed");
@@ -444,7 +444,9 @@ VIEWS.chat = body => {
   localStorage.setItem("umnikovi-chat-read", Date.now());
   const msgs = [...data.messages].sort((a, b) => a.at - b.at).slice(-150);
   const quick = role === "boss" ? ["Къде си?", "Побързай! ⏳", "Обичам те ❤️", "Браво! 👏", "Купи и сладолед 🍦"] : ["На път съм 🚗", "5 минути ⏱️", "Готово ✅", "Обичам те ❤️", "Нещо друго? 🛒"];
-  body.innerHTML = `<div class="chat">${msgs.map(m => `<div class="msg ${m.from === role ? "me" : "them"}">${esc(m.text)}<span class="time">${fmtTime(m.at)}</span></div>`).join("") || `<div class="empty">${icon("chat")}Още няма съобщения.</div>`}</div>
+  body.innerHTML = `<div class="chat">${msgs.map(m => m.type === "meet"
+    ? `<div class="msg meet ${m.from === role ? "me" : "them"}"><div class="mt-head">${I("meet")} Среща</div><div class="mt-place">${esc(m.place || "")}</div>${m.meetAt ? `<div>${fmtDate(m.meetAt)}</div>` : ""}${typeof m.lat === "number" ? `<a class="btn small" href="https://maps.apple.com/?ll=${m.lat},${m.lon}&q=${encodeURIComponent(m.place || "")}" target="_blank" rel="noopener">${I("compass")} Навигирай</a>` : ""}<span class="time">${fmtTime(m.at)}</span></div>`
+    : `<div class="msg ${m.from === role ? "me" : "them"}">${esc(m.text)}<span class="time">${fmtTime(m.at)}</span></div>`).join("") || `<div class="empty">${icon("chat")}Още няма съобщения.</div>`}</div>
     <div class="quick-replies">${quick.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
     <div class="composer"><input id="chatIn" placeholder="Съобщение…" maxlength="300"><button class="btn primary" id="chatSend" aria-label="Изпрати">${icon("send")}</button></div>`;
   const send = t => { t = t.trim(); if (!t) return; store.messages.add({ from: role, text: t, at: Date.now() }); sfx.tap(); };
@@ -455,74 +457,145 @@ VIEWS.chat = body => {
 };
 
 // ---------- Карта ----------
-// Рисуваните карти на София, Бургас и Габрово (maps.js): избор на град,
-// забележителности за докосване и карфици на активните мисии.
+// Реалните карти на София, Бургас и Габрово (OpenStreetMap, собствен стил, maps.js):
+// избор на град, местене и приближаване, забележителности и карфици на мисиите.
+const hasPin = q => q.pin && typeof q.pin.lat === "number";
 function navUrl(q) {
-  const lm = q.landmark && CITIES[q.city]?.landmarks.find(l => l.name === q.landmark);
-  const where = lm ? lm.q : [q.location, CITIES[q.city]?.name].filter(Boolean).join(", ");
-  return `https://maps.apple.com/?q=${encodeURIComponent(where || "")}`;
+  if (hasPin(q)) return `https://maps.apple.com/?ll=${q.pin.lat},${q.pin.lon}&q=${encodeURIComponent(q.landmark || q.location || q.title || "Мисия")}`;
+  return `https://maps.apple.com/?q=${encodeURIComponent([q.location, CITIES[q.city]?.name].filter(Boolean).join(", "))}`;
 }
-const svgPoint = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const r = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: Math.round(Math.max(8, Math.min(352, r.x))), y: Math.round(Math.max(30, Math.min(476, r.y))) }; };
-const nearLandmark = (city, pt) => CITIES[city].landmarks.find(l => Math.hypot(l.x - pt.x, l.y - pt.y) < 30);
+const lmUrl = (city, l) => `https://maps.apple.com/?ll=${l.lat},${l.lon}&q=${encodeURIComponent(l.name + ", " + CITIES[city].name)}`;
+const mapTools = `<div class="map-tools"><button data-z="in" aria-label="Приближи">+</button><button data-z="out" aria-label="Отдалечи">−</button><button data-z="all" aria-label="Целия център">⤢</button></div>
+  <a class="map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`;
+const wireTools = (root, ctl) => root.querySelectorAll("[data-z]").forEach(b => b.onclick = e => { e.stopPropagation(); sfx.tap(); b.dataset.z === "in" ? ctl.zoom(1.6) : b.dataset.z === "out" ? ctl.zoom(1 / 1.6) : ctl.reset(); });
+let mapCtl = null, mapView = {};
+// Личните места (колекция places в базата; само двата профила ги виждат).
+const PC = () => C.placeCategories || {};
+const pcat = id => PC()[id] || { label: "Място", icon: "pin", color: "#ff3fa4" };
+const placesIn = city => data.places.filter(p => p.city === city && typeof p.lat === "number");
+const placeMarks = city => placesIn(city).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, name: esc(p.name), color: pcat(p.cat).color, body: iconBody(pcat(p.cat).icon) }));
+const placeUrl = p => `https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}`;
 
 VIEWS.map = body => {
   const keys = cityKeys(); if (!keys.includes(mapCity)) mapCity = keys[0];
   const c = CITIES[mapCity], active = data.quests.filter(q => ["new", "accepted"].includes(q.status));
-  const here = active.filter(q => q.city === mapCity && q.pin);
-  const sel = mapSel && (c.landmarks.find(l => l.id === mapSel) || here.find(q => "q" + q.id === mapSel));
+  const here = active.filter(q => q.city === mapCity && hasPin(q));
+  const selPlace = mapSel?.startsWith("p:") ? data.places.find(p => "p:" + p.id === mapSel) : null;
+  const sel = !selPlace && mapSel && (c.landmarks.find(l => l.id === mapSel) || here.find(q => "q" + q.id === mapSel));
+  const mine = placesIn(mapCity);
   const places = [["Супермаркет", "shop"], ["Аптека", "pharmacy"], ["Болница", "hospital"], ["Бензиностанция", "fuel"]];
-  const withLoc = active.filter(q => q.location || q.pin);
+  const withLoc = active.filter(q => q.location || hasPin(q));
   body.innerHTML = `<div class="city-tabs">${keys.map(k => `<button data-city="${k}" class="${k === mapCity ? "on" : ""}">${esc(CITIES[k].name)}</button>`).join("")}</div>
-    <div class="map-wrap" id="mapWrap">${citySvg(mapCity)}</div>
-    <div class="map-hint">${here.length ? `${here.length} ${here.length === 1 ? "мисия" : "мисии"} на картата · ` : ""}Докосни място на картата</div>
+    <div class="map-wrap"><div class="map-stage" id="mapStage"></div><div class="map-city">${esc(c.name)}</div>${mapTools}${role === "boss" ? `<button class="map-add" id="addPlace">${I("plus")} Място</button>` : ""}</div>
+    <div class="map-hint">${here.length ? `${here.length} ${here.length === 1 ? "мисия" : "мисии"} на картата · ` : ""}Влачи, щипни или докосни място</div>
+    ${selPlace ? `<div class="card lm-card"><div class="pl-head"><div class="pl-ic" style="border-color:${pcat(selPlace.cat).color}">${icon(pcat(selPlace.cat).icon)}</div><div><div class="lm-name">${esc(selPlace.name)}</div><div class="lm-desc" style="margin:0">${esc(pcat(selPlace.cat).label)}${selPlace.note ? " · " + esc(selPlace.note) : ""}</div></div></div>
+      <div class="pl-actions">${role === "boss" ? `<button class="btn small primary" id="plMission">${I("missions")} Мисия тук</button>` : ""}<button class="btn small ${role === "boss" ? "" : "primary"}" id="plMeet">${I("meet")} Среща тук</button><a class="btn small" href="${placeUrl(selPlace)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a>${role === "boss" ? `<button class="btn small" id="plEdit">Редактирай</button>` : ""}</div></div>` : ""}
     ${sel ? (sel.title !== undefined
-      ? `<div class="card lm-card"><div class="lm-name">${esc(sel.title)}</div><div class="lm-desc">${esc(sel.location || "")}${sel.urgent ? " · спешно" : ""}</div><div class="row"><a class="btn small primary" href="${navUrl(sel)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a><button class="btn small" id="toMissions">${I("missions")} Към мисията</button></div></div>`
-      : `<div class="card lm-card"><div class="lm-name">${esc(sel.name)}</div><div class="lm-desc">${esc(sel.desc)}</div><div class="row"><a class="btn small primary" href="https://maps.apple.com/?q=${encodeURIComponent(sel.q)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a>${role === "boss" ? `<button class="btn small" id="lmMission">${I("plus")} Мисия тук</button>` : ""}</div></div>`) : ""}
+      ? `<div class="card lm-card"><div class="lm-name">${esc(sel.title)}</div><div class="lm-desc">${esc(sel.landmark || sel.location || "")}${sel.urgent ? " · спешно" : ""}</div><div class="row"><a class="btn small primary" href="${navUrl(sel)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a><button class="btn small" id="toMissions">${I("missions")} Към мисията</button></div></div>`
+      : `<div class="card lm-card"><div class="lm-name">${esc(sel.name)}</div><div class="lm-desc">${esc(sel.desc)}</div><div class="row"><a class="btn small primary" href="${lmUrl(mapCity, sel)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a>${role === "boss" ? `<button class="btn small" id="lmMission">${I("plus")} Мисия тук</button>` : ""}</div></div>`) : ""}
+    ${mine.length ? `<div class="section-title">Нашите места · ${esc(c.name)}</div>${Object.keys(PC()).filter(k => mine.some(p => p.cat === k)).map(k => `<div class="pl-group"><div class="pl-glabel">${I(pcat(k).icon)} ${esc(pcat(k).label)}</div><div class="chips">${mine.filter(p => p.cat === k).map(p => `<button data-pl="${p.id}">${esc(p.name)}</button>`).join("")}</div></div>`).join("")}` : (role === "boss" ? `<div class="map-hint">Добави вашите места с „＋ Място“: магазини, заведения, домове, работа, места за среща.</div>` : "")}
     <div class="section-title">Мисии с място</div>` +
-    (withLoc.length ? withLoc.map(q => `<div class="row-item"><div class="ri-icon">${icon(q.urgent ? "siren" : "pin")}</div><div class="ri-body"><div class="ri-title">${esc(q.title)}</div><div class="ri-sub">${esc([q.location, CITIES[q.city]?.name].filter(Boolean).join(" · "))}</div></div>${q.pin ? `<button class="btn small" data-show="${q.id}" aria-label="Покажи на картата" style="width:48px;padding:6px">${icon("map")}</button>` : ""}<a class="btn small primary" href="${navUrl(q)}" target="_blank" rel="noopener" aria-label="Навигирай" style="width:48px;padding:6px">${icon("compass")}</a></div>`).join("")
-      : `<div class="empty">${icon("map")}Няма активни мисии с място. ${role === "boss" ? "Добави място или карфица, когато даваш мисия." : "Шефката може да сложи карфица към мисия."}</div>`) +
+    (withLoc.length ? withLoc.map(q => `<div class="row-item"><div class="ri-icon">${icon(q.urgent ? "siren" : "pin")}</div><div class="ri-body"><div class="ri-title">${esc(q.title)}</div><div class="ri-sub">${esc([q.landmark || q.location, CITIES[q.city]?.name].filter(Boolean).join(" · "))}</div></div>${hasPin(q) ? `<button class="btn small" data-show="${q.id}" aria-label="Покажи на картата" style="width:48px;padding:6px">${icon("map")}</button>` : ""}<a class="btn small primary" href="${navUrl(q)}" target="_blank" rel="noopener" aria-label="Навигирай" style="width:48px;padding:6px">${icon("compass")}</a></div>`).join("")
+      : `<div class="empty">${icon("map")}Няма активни мисии с място. ${role === "boss" ? "Сложи карфица, когато даваш мисия." : "Шефката може да сложи карфица към мисия."}</div>`) +
     `<div class="section-title">Най-близо до мен</div>` +
     places.map(([p, ic]) => `<a class="row-item" href="https://maps.apple.com/?q=${encodeURIComponent(p)}" target="_blank" rel="noopener"><div class="ri-icon">${icon(ic)}</div><div class="ri-body"><div class="ri-title">${p}</div><div class="ri-sub">Отвори в Карти</div></div></a>`).join("");
 
-  const svg = body.querySelector(".citymap");
-  svg.querySelector(".pins").innerHTML = here.map(q => pinSvg(q.pin.x, q.pin.y, q.urgent ? "urgent" : "", `data-pq="${q.id}"`)).join("");
-  if (sel && sel.title === undefined) svg.querySelector(`[data-lm="${sel.id}"]`)?.classList.add("sel");
-  if (body._swap) { $("#mapWrap").classList.add("swap"); body._swap = false; }
-  svg.onclick = e => {
-    const pq = e.target.closest("[data-pq]"), lm = e.target.closest("[data-lm]");
-    sfx.tap();
-    if (pq) mapSel = "q" + pq.dataset.pq; else if (lm) mapSel = lm.dataset.lm; else mapSel = null;
-    renderView();
-  };
-  body.querySelectorAll("[data-city]").forEach(b => b.onclick = () => { if (b.dataset.city === mapCity) return; sfx.tap(); mapCity = b.dataset.city; mapSel = null; localStorage.setItem("umnikovi-city", mapCity); body._swap = true; renderView(); });
-  body.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const q = data.quests.find(x => x.id === b.dataset.show); if (!q) return; mapCity = q.city; mapSel = "q" + q.id; body._swap = true; renderView(); body.scrollTop = 0; });
+  mapCtl?.destroy();
+  const focusQ = sel && sel.title !== undefined ? sel : null;
+  mountMap($("#mapStage"), mapCity, {
+    pins: here.map(q => ({ id: q.id, lat: q.pin.lat, lon: q.pin.lon, urgent: q.urgent })),
+    places: placeMarks(mapCity),
+    sel: sel && sel.title === undefined ? sel.id : null,
+    view: mapView[mapCity],
+    onView: v => { mapView[mapCity] = v; },
+    onTap: hit => { sfx.tap(); mapSel = hit.pin ? "q" + hit.pin : hit.place ? "p:" + hit.place : hit.lm || null; renderView(); }
+  }).then(ctl => { mapCtl = ctl; if (!ctl) return; wireTools(body, ctl); if (body._focus) { ctl.focus(body._focus.lat, body._focus.lon); body._focus = null; } });
+  body.querySelectorAll("[data-city]").forEach(b => b.onclick = () => { if (b.dataset.city === mapCity) return; sfx.tap(); mapCity = b.dataset.city; mapSel = null; localStorage.setItem("umnikovi-city", mapCity); renderView(); });
+  body.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const q = data.quests.find(x => x.id === b.dataset.show); if (!q) return; mapCity = q.city; mapSel = "q" + q.id; body._focus = q.pin; renderView(); body.scrollTop = 0; });
   $("#toMissions")?.addEventListener("click", () => openView("missions"));
-  $("#lmMission")?.addEventListener("click", () => openMissionForm({ location: sel.name, city: mapCity, pin: { x: sel.x, y: sel.y + 4 }, landmark: sel.name }));
+  $("#addPlace")?.addEventListener("click", () => openPlaceForm({ city: mapCity }));
+  body.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { const p = data.places.find(x => x.id === b.dataset.pl); if (!p) return; mapSel = "p:" + p.id; body._focus = p; renderView(); body.scrollTop = 0; });
+  if (selPlace) {
+    $("#plMission")?.addEventListener("click", () => openMissionForm({ location: selPlace.name, city: selPlace.city, pin: { lat: selPlace.lat, lon: selPlace.lon }, landmark: selPlace.name, category: selPlace.cat === "market" || selPlace.cat === "mall" ? "shop" : undefined }));
+    $("#plMeet").onclick = () => openMeetForm(selPlace);
+    $("#plEdit")?.addEventListener("click", () => openPlaceForm(selPlace));
+  }
+  $("#lmMission")?.addEventListener("click", () => openMissionForm({ location: sel.name, city: mapCity, pin: { lat: sel.lat, lon: sel.lon }, landmark: sel.name }));
 };
 
-// Избор на място върху картата (в „Нова мисия“). Отваря се над формата и я връща.
-function openPinPicker(cur, done) {
-  const formNodes = [...$("#modalCard").childNodes];
-  let city = cur?.city || mapCity, pt = cur?.pin || null, landmark = cur?.landmark || "";
-  const card = $("#modalCard"), back = () => { card.replaceChildren(...formNodes); };
-  const draw = swap => {
-    card.innerHTML = `<h3>Къде е мисията?</h3>
+// Избор на място върху реалната карта (в „Нова мисия“). Отваря се над формата и я връща.
+function openPinPicker(cur, done, title = "Къде е мисията?") {
+  const card = $("#modalCard"), formNodes = [...card.childNodes];
+  let city = cur?.city || mapCity, pt = cur?.pin && typeof cur.pin.lat === "number" ? cur.pin : null, landmark = cur?.landmark || "", ctl = null, view = null;
+  const back = () => { ctl?.destroy(); card.replaceChildren(...formNodes); };
+  const draw = () => {
+    card.innerHTML = `<h3>${esc(title)}</h3>
       <div class="city-tabs">${cityKeys().map(k => `<button data-pc="${k}" class="${k === city ? "on" : ""}">${esc(CITIES[k].name)}</button>`).join("")}</div>
-      <div class="map-wrap ${swap ? "swap" : ""}">${citySvg(city)}</div>
-      <div class="map-hint" style="margin-top:0">${pt ? (landmark ? `Избрано: ${esc(landmark)}` : "Карфицата е поставена") : "Докосни картата или забележителност"}</div>
+      <div class="map-wrap pick"><div class="map-stage" id="pickStage"></div>${mapTools}</div>
+      <div class="map-hint" style="margin-top:0">${pt ? (landmark ? `Избрано: ${esc(landmark)}` : "Карфицата е поставена") : "Докосни улица или забележителност"}</div>
       <div class="row"><button class="btn" id="ppBack">Назад</button><button class="btn primary" id="ppOk" ${pt ? "" : "disabled"}>Готово</button></div>`;
-    const svg = card.querySelector(".citymap");
-    if (pt) svg.querySelector(".pins").innerHTML = pinSvg(pt.x, pt.y);
-    if (landmark) svg.querySelector(`[data-lm="${CITIES[city].landmarks.find(l => l.name === landmark)?.id}"]`)?.classList.add("sel");
-    svg.onclick = e => {
-      const p = svgPoint(svg, e), lm = e.target.closest("[data-lm]") ? CITIES[city].landmarks.find(l => l.id === e.target.closest("[data-lm]").dataset.lm) : nearLandmark(city, p);
-      pt = lm ? { x: lm.x, y: lm.y + 4 } : p; landmark = lm ? lm.name : ""; sfx.tap(); buzz(15); draw();
-    };
-    card.querySelectorAll("[data-pc]").forEach(b => b.onclick = () => { if (b.dataset.pc === city) return; city = b.dataset.pc; pt = null; landmark = ""; draw(true); });
+    ctl?.destroy();
+    mountMap(card.querySelector("#pickStage"), city, {
+      pick: pt, view, sel: CITIES[city].landmarks.find(l => l.name === landmark)?.id, places: placeMarks(city),
+      onView: v => { view = v; },
+      onTap: hit => {
+        if (hit.lm) { const l = CITIES[city].landmarks.find(x => x.id === hit.lm); pt = { lat: l.lat, lon: l.lon }; landmark = l.name; }
+        else if (hit.place) { const p = data.places.find(x => x.id === hit.place); if (!p) return; pt = { lat: p.lat, lon: p.lon }; landmark = p.name; }
+        else if (hit.lat) { pt = { lat: hit.lat, lon: hit.lon }; landmark = ""; } else return;
+        sfx.tap(); buzz(15); draw();
+      }
+    }).then(c => { ctl = c; if (c) wireTools(card, c); });
+    card.querySelectorAll("[data-pc]").forEach(b => b.onclick = () => { if (b.dataset.pc === city) return; city = b.dataset.pc; pt = null; landmark = ""; view = null; draw(); });
     card.querySelector("#ppBack").onclick = back;
     card.querySelector("#ppOk").onclick = () => { back(); done({ city, pin: pt, landmark }); };
   };
   draw();
+}
+
+// ---------- Лично място: добавяне / редактиране ----------
+function openPlaceForm(p = {}) {
+  const editing = !!p.id;
+  let cat = p.cat || "market", place = typeof p.lat === "number" ? { city: p.city, pin: { lat: p.lat, lon: p.lon } } : null;
+  const city = () => place?.city || p.city || mapCity;
+  modal(`<h3>${editing ? "Редактирай място" : "Ново място"}</h3>
+    <label class="lbl">Категория</label>
+    <div class="chips" id="pCats">${Object.entries(PC()).map(([k, c]) => `<button data-pc="${k}">${I(c.icon)} ${esc(c.label)}</button>`).join("")}</div>
+    <input id="pName" placeholder="Име (напр. Лидл до нас, У мама)" maxlength="50" value="${esc(p.name || "")}">
+    <input id="pNote" placeholder="Бележка (по желание)" maxlength="80" value="${esc(p.note || "")}">
+    <div class="loc-pick"><button class="btn small" id="pPin" type="button">${I("map")} ${place ? "Премести пина" : "Постави пин на картата"}</button><span class="loc-val" id="pPinVal"></span></div>
+    <div class="muted" style="font-size:13px">Вижда се само от двата профила. Не се записва адрес, само точката на картата.</div>
+    <button class="btn primary" id="pSave">Запази</button>
+    ${editing ? `<button class="btn" id="pDel">Изтрий мястото</button>` : ""}`, m => {
+    const paint = () => { m.querySelectorAll("[data-pc]").forEach(b => b.classList.toggle("on", b.dataset.pc === cat)); m.querySelector("#pPinVal").textContent = place ? CITIES[place.city].name + " · пинът е поставен" : CITIES[city()]?.name || ""; };
+    m.querySelectorAll("[data-pc]").forEach(b => b.onclick = () => { cat = b.dataset.pc; paint(); });
+    m.querySelector("#pPin").onclick = () => openPinPicker(place || { city: city() }, r => { place = { city: r.city, pin: r.pin }; paint(); }, "Къде е мястото?");
+    m.querySelector("#pSave").onclick = () => {
+      const name = m.querySelector("#pName").value.trim(); if (!name) return m.querySelector("#pName").focus();
+      if (!place?.pin) return toast("Постави пин на картата", "pin");
+      const rec = { cat, name, note: m.querySelector("#pNote").value.trim(), city: place.city, lat: place.pin.lat, lon: place.pin.lon };
+      if (editing) store.places.update(p.id, rec); else store.places.add({ ...rec, by: role });
+      mapCity = place.city; closeModal(); sfx.ping(); toast(editing ? "Мястото е обновено" : "Мястото е запазено", pcat(cat).icon);
+    };
+    m.querySelector("#pDel")?.addEventListener("click", () => confirmBox(`Да изтрия ли „${p.name}“?`, () => { store.places.remove(p.id); mapSel = null; }));
+    paint();
+  });
+}
+
+// ---------- Среща тук: съобщение с мястото и часа ----------
+function openMeetForm(p) {
+  const d = new Date(Date.now() + 3600e3); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+  const local = new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+  modal(`<h3>Среща тук</h3><div class="muted">${esc(p.name)} · ${esc(CITIES[p.city]?.name || "")}</div>
+    <label class="lbl">Кога</label><input id="mtAt" type="datetime-local" value="${local}">
+    <input id="mtNote" placeholder="Бележка (по желание)" maxlength="80">
+    <button class="btn primary" id="mtSave">${I("meet")} Изпрати поканата</button>`, m => {
+    m.querySelector("#mtSave").onclick = () => {
+      const at = m.querySelector("#mtAt").value, note = m.querySelector("#mtNote").value.trim();
+      const when = at ? new Date(at) : null;
+      store.messages.add({ from: role, at: Date.now(), type: "meet", placeId: p.id, place: p.name, lat: p.lat, lon: p.lon, meetAt: when ? when.toISOString() : "", text: `Среща: ${p.name}${when ? " · " + fmtDate(when) : ""}${note ? " – " + note : ""}` });
+      closeModal(); sfx.ping(); toast("Поканата е изпратена", "meet");
+    };
+  });
 }
 
 // ---------- Чери ----------

@@ -1,10 +1,10 @@
 // Данните: Firebase (двата телефона) или localStorage (демо на едно устройство).
 // Един и същ интерфейс за двата режима.
-//   колекции: quests, rewards, redemptions, messages
+//   колекции: quests, rewards, redemptions, messages, places (личните места – само в базата, никога в публичните файлове)
 //   общ документ: meta/state (настроение, Чери, „Започна се!“ …)
 const C = window.APP_CONFIG;
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-const EMPTY = () => ({ quests: [], rewards: [], redemptions: [], messages: [], meta: {} });
+const EMPTY = () => ({ quests: [], rewards: [], redemptions: [], messages: [], places: [], meta: {} });
 
 // Дълбоко сливане за meta (като merge:true във Firestore).
 function merge(a, b) {
@@ -33,7 +33,7 @@ function localStore() {
     async setRole(r) { localStorage.setItem("umnikovi-role", r); },
     subscribe(cb) { listeners.add(cb); cb(load()); return () => listeners.delete(cb); },
     setMeta: patch => { const d = load(); d.meta = merge(d.meta, patch); save(d); },
-    quests: coll("quests"), rewards: coll("rewards"), redemptions: coll("redemptions"), messages: coll("messages")
+    quests: coll("quests"), rewards: coll("rewards"), redemptions: coll("redemptions"), messages: coll("messages"), places: coll("places")
   };
 }
 
@@ -68,13 +68,13 @@ async function firebaseStore() {
     async setRole() {},
     subscribe(cb) {
       const data = EMPTY();
-      const unsubs = ["quests", "rewards", "redemptions", "messages"].map(n =>
+      const unsubs = ["quests", "rewards", "redemptions", "messages", "places"].map(n =>
         F.onSnapshot(F.collection(db, n), snap => { data[n] = snap.docs.map(d => ({ id: d.id, ...d.data() })); cb({ ...data }); }));
       unsubs.push(F.onSnapshot(F.doc(db, "meta", "state"), snap => { data.meta = snap.data() || {}; cb({ ...data }); }));
       return () => unsubs.forEach(u => u());
     },
     setMeta: patch => F.setDoc(F.doc(db, "meta", "state"), patch, { merge: true }),
-    quests: coll("quests"), rewards: coll("rewards"), redemptions: coll("redemptions"), messages: coll("messages")
+    quests: coll("quests"), rewards: coll("rewards"), redemptions: coll("redemptions"), messages: coll("messages"), places: coll("places")
   };
 }
 

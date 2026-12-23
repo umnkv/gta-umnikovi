@@ -42,6 +42,12 @@ const G = {
   siren: `<path d="M8 14 L14 19 M56 14 L50 19 M32 3 V10" fill="none" stroke="${K.gold}" stroke-width="3.4"/><path d="M18 45 V32 A14 14 0 0 1 46 32 V45Z" fill="${K.neon}"/><path d="M25 31 A7 7 0 0 1 32 24" fill="none" stroke="${K.cream}" stroke-width="3"/><rect x="11" y="45" width="42" height="9" rx="2.5" fill="${K.lav}"/>`,
   flame: `<path d="M32 5 C43 19 51 28 47 42 A15 15 0 0 1 17 42 C15 32 22 27 25 19 C29 26 33 25 32 5Z" fill="${K.peach}"/><path d="M32 30 C38 37 40 41 38 47 A6.5 6.5 0 0 1 26 47 C25 42 29 39 32 30Z" fill="${K.gold}"/>`,
 
+  // лични места на картата
+  cafe: `<path d="M12 24 H44 V40 A14 14 0 0 1 30 54 H26 A14 14 0 0 1 12 40Z" fill="${K.cream}"/><path d="M44 28 H48 A6 6 0 0 1 48 40 H43" fill="none" stroke-width="3.4"/><path d="M14 30 H42 V40 A12 12 0 0 1 30 52 H26 A12 12 0 0 1 14 40Z" fill="${K.brown}" stroke="none" opacity=".85"/><path d="M22 18 Q18 13 22 9 M30 18 Q26 13 30 8 M38 18 Q34 13 38 9" fill="none" stroke="${K.lav}" stroke-width="2.6"/>${heart(28, 40, .9, K.pink)}`,
+  mall: `<path d="M12 22 H52 L48 56 H16Z" fill="${K.pink}"/><path d="M22 26 V18 A10 10 0 0 1 42 18 V26" fill="none" stroke-width="3.4"/><circle cx="22" cy="27" r="2.6" fill="${K.cream}"/><circle cx="42" cy="27" r="2.6" fill="${K.cream}"/><path d="M24 40 L29 45 L40 34" fill="none" stroke="${K.cream}" stroke-width="3.4"/>`,
+  work: `<rect x="8" y="22" width="48" height="32" rx="5" fill="${K.lav}"/><path d="M24 22 V16 A4 4 0 0 1 28 12 H36 A4 4 0 0 1 40 16 V22" fill="none" stroke-width="3.4"/><path d="M8 34 H56" fill="none"/><rect x="28" y="30" width="8" height="8" rx="2" fill="${K.gold}"/>`,
+  special: `<path d="M32 4 L37 22 L56 22 L41 33 L47 52 L32 41 L17 52 L23 33 L8 22 L27 22Z" fill="${K.gold}"/>${heart(32, 30, 1.25, K.neon)}<path d="M52 6 L54 11 L59 12 L54 14 L52 19 L50 14 L45 12 L50 11Z" fill="${K.cream}" stroke-width="1.6"/>`,
+  meet: `<path d="M16 58 V8" fill="none" stroke-width="3.6"/><path d="M16 9 Q28 3 36 9 T56 9 V31 Q48 37 36 31 T16 31Z" fill="${K.neon}"/>${heart(30, 20, 1, K.cream)}${heart(42, 21, .8, K.cream)}<ellipse cx="16" cy="58" rx="9" ry="3" fill="${K.lav}"/>`,
   // разни
   pin: `<path d="M32 4 A16 16 0 0 1 48 20 C48 33 32 58 32 58 C32 58 16 33 16 20 A16 16 0 0 1 32 4Z" fill="${K.neon}"/><circle cx="32" cy="20" r="6.5" fill="${K.cream}"/>`,
   compass: `<circle cx="32" cy="32" r="24" fill="${K.cream}"/><circle cx="32" cy="32" r="18" fill="none" stroke="${K.lav}" stroke-width="2"/><path d="M32 12 L38 32 L32 52 L26 32Z" fill="${K.pink}"/><path d="M32 12 L38 32 H26Z" fill="${K.neon}"/><circle cx="32" cy="32" r="3" fill="${K.cream}"/>`,
@@ -77,6 +83,8 @@ G.fed = G.bone; G.walked = G.leash; G.played = G.ball; G.spa = G.candle;
 
 export const ICON_NAMES = Object.keys(G);
 export const REWARD_ICONS = ["gift", "heart", "crown", "romance", "food", "spa", "movie", "car", "star", "bone"];
+
+export const iconBody = name => G[name] ? `<g filter="url(#hand)" stroke="${P}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${G[name]}</g>` : "";
 
 export function icon(name, cls = "ico") {
   const g = G[name];

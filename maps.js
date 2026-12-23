@@ -1,32 +1,17 @@
 // =====================================================================
-//  Рисувани карти на градовете (собствени илюстрации в стила на постера).
-//  Не са точни карти: схема с разпознаваемите места. Координатите са в
-//  рамка 360 × 480 (север горе). Нов град = нов запис в CITIES.
+//  Карти на градовете: реалната улична мрежа от OpenStreetMap
+//  (© OpenStreetMap contributors, ODbL), изтеглена веднъж и превърната
+//  в собствен векторен стил Umnikovi: файловете са в maps/<град>.svg.
+//  Тук: градовете, забележителностите (рисувани значки), карфиците,
+//  местене и приближаване. Нов град = нов запис в CITIES + нов SVG
+//  (скриптът за изграждане е описан в README).
 // =====================================================================
 const P = "#3a2350";
 const K = { cream: "#fff4ea", pink: "#ff8fc4", neon: "#ff3fa4", peach: "#ffb38a", lav: "#c6a8f0", gold: "#ffd27a",
   brown: "#a85a32", green: "#9fd8a8", sky: "#9fc9ff", red: "#ff8fa6", stone: "#e4d2b8" };
-
-const lbl = (x, y, t, s = 11) => `<text class="mlbl" x="${x}" y="${y}" font-size="${s}" text-anchor="middle">${t}</text>`;
 const tree = (x, y, r = 7, f = "#8fcf9f") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${P}" stroke-width="1.8"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .35}" fill="#c8f0cf" stroke="none" opacity=".8"/>`;
-const road = d => `<path d="${d}" class="rd-under"/><path d="${d}" class="rd"/>`;
-const street = (x, y, t, rot = 0) => `<text class="mstreet" x="${x}" y="${y}" transform="rotate(${rot} ${x} ${y})" text-anchor="middle">${t}</text>`;
-const waves = pts => pts.map(([x, y]) => `<path d="M${x} ${y} q5 -4 10 0 t10 0" class="wave"/>`).join("");
 
-function defs(id) {
-  return `<defs>
-    <linearGradient id="${id}-land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9d9e2"/><stop offset=".55" stop-color="#f8e3d2"/><stop offset="1" stop-color="#f3d3dd"/></linearGradient>
-    <linearGradient id="${id}-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9c3f5"/><stop offset="1" stop-color="#c3aef0"/></linearGradient>
-    <linearGradient id="${id}-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3a6e6"/><stop offset="1" stop-color="#8e70be"/></linearGradient>
-    <linearGradient id="${id}-salt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc0da"/><stop offset="1" stop-color="#f58fc0"/></linearGradient>
-    <radialGradient id="${id}-glow" cx=".85" cy="0" r="1"><stop offset="0" stop-color="#ffb38a" stop-opacity=".55"/><stop offset=".45" stop-color="#ff8fc4" stop-opacity=".18"/><stop offset="1" stop-color="#ff8fc4" stop-opacity="0"/></radialGradient>
-  </defs>`;
-}
-const frame = (id, title) => `<rect width="360" height="480" fill="url(#${id}-glow)" pointer-events="none"/>
-  <g class="m-title"><text x="18" y="38" class="mcity">${title}</text></g>
-  <g transform="translate(326 34)" class="m-compass"><circle r="15" fill="${K.cream}" stroke="${P}" stroke-width="2"/><path d="M0 -12 L4 0 L0 12 L-4 0Z" fill="${K.pink}" stroke="${P}" stroke-width="1.6"/><path d="M0 -12 L4 0 H-4Z" fill="${K.neon}"/><text y="-17" text-anchor="middle" class="mstreet" style="font-size:9px">С</text></g>`;
-
-// ---------- забележителности (рисунки около 0,0) ----------
+// ---------- рисуваните значки на забележителностите (около 0,0) ----------
 const LM = {
   nevski: `<rect x="-20" y="-4" width="40" height="18" fill="${K.cream}"/><path d="M-22 -4 Q-17 -15 -12 -4Z M12 -4 Q17 -15 22 -4Z" fill="${K.gold}"/><rect x="-11" y="-10" width="22" height="8" fill="${K.cream}"/><path d="M-11 -10 Q0 -30 11 -10Z" fill="${K.gold}"/><path d="M0 -26 V-33 M-3 -30 H3" fill="none"/><rect x="15" y="-24" width="7" height="20" fill="${K.cream}"/><path d="M15 -24 Q18.5 -33 22 -24Z" fill="${K.gold}"/><path d="M-14 4 V10 M-6 4 V10 M2 4 V10 M10 4 V10" fill="none" stroke="${K.lav}" stroke-width="3"/>`,
   teatar: `<rect x="-20" y="-6" width="40" height="20" fill="#ff9fb4"/><path d="M-23 -6 L0 -20 L23 -6Z" fill="${K.cream}"/><path d="M-13 -3 V14 M-4.5 -3 V14 M4.5 -3 V14 M13 -3 V14" fill="none" stroke="${K.cream}" stroke-width="3.4"/><path d="M-6 -14 L0 -17 L6 -14" fill="none" stroke="${K.gold}" stroke-width="2"/>`,
@@ -54,91 +39,107 @@ const LM = {
   shipka: `<path d="M-18 14 L0 2 L18 14Z" fill="${K.lav}"/><path d="M-6 6 L-4 -20 H4 L6 6Z" fill="${K.stone}"/><path d="M-6 -20 H6 V-24 H-6Z" fill="${K.stone}"/><path d="M-2 -10 H2" fill="none" stroke-width="2"/>`
 };
 
-// ---------- градовете ----------
+LM.plaj = `<path d="M-18 12 Q0 4 18 12Z" fill="#f3dcaa"/><path d="M0 12 V-10" fill="none" stroke-width="2.4"/><path d="M-16 -8 Q0 -24 16 -8 Q8 -12 0 -8 Q-8 -12 -16 -8Z" fill="${K.neon}"/><path d="M-8 -11 Q0 -20 8 -11" fill="none" stroke="${K.cream}" stroke-width="2"/>`;
+
+// ---------- градовете (рамка и забележителности с реални координати от OSM) ----------
 export const CITIES = {
-  sofia: {
-    name: "София",
+  sofia: { name: "София", s: 42.675, w: 23.303, n: 42.707, e: 23.347, W: 3600, H: 3538, kx: 81822.55, ky: 110574,
     landmarks: [
-      { id: "nevski", name: "Ал. Невски", desc: "Златните куполи. Сборен пункт за всяка романтична мисия.", x: 236, y: 162, q: "Храм-паметник Свети Александър Невски, София" },
-      { id: "nedelya", name: "Св. Неделя", desc: "Сърцето на центъра.", x: 132, y: 196, q: "Катедрала Света Неделя, София" },
-      { id: "teatar", name: "Народен театър", desc: "Фонтаните и градинката пред театъра.", x: 212, y: 238, q: "Народен театър Иван Вазов, София" },
-      { id: "ndk", name: "НДК", desc: "Разходка с количката по алеята.", x: 160, y: 318, q: "НДК, София" },
-      { id: "borisova", name: "Борисова градина", desc: "Най-добрата разходка за Чери.", x: 288, y: 268, q: "Борисова градина, София" },
-      { id: "vitosha", name: "Черни връх", desc: "Витоша. Мисия за след бебето.", x: 252, y: 352, q: "Черни връх, Витоша" },
-      { id: "zhenski", name: "Женски пазар", desc: "Плодове, зеленчуци и всичко за пазарната мисия.", x: 92, y: 100, q: "Женски пазар, София" },
-      { id: "lavov", name: "Лъвов мост", desc: "Четирите лъва над реката.", x: 214, y: 76, q: "Лъвов мост, София" }
-    ],
-    base: id => `<rect width="360" height="480" fill="url(#${id}-land)"/>
-      <path d="M-5 392 Q60 330 110 262 Q150 205 176 118 Q196 56 240 -5" class="river"/>
-      <ellipse cx="288" cy="268" rx="62" ry="50" class="park"/><ellipse cx="88" cy="330" rx="52" ry="30" class="park"/><ellipse cx="38" cy="150" rx="34" ry="44" class="park"/>
-      ${tree(258, 240)}${tree(318, 248, 6)}${tree(300, 300, 8)}${tree(262, 296, 6)}${tree(70, 322, 6)}${tree(108, 336, 7)}${tree(30, 130, 6)}${tree(46, 176, 7)}
-      ${road("M118 148 Q200 112 274 166 Q296 230 252 262 Q200 292 138 280 Q96 228 118 148")}
-      ${road("M176 214 L162 330")}${road("M205 205 L362 296")}${road("M172 206 L146 -5")}${road("M156 214 L-5 232")}${road("M162 330 L40 430")}${road("M172 336 L236 410")}${road("M190 196 L362 120")}
-      ${street(178, 280, "Витошка", -82)}${street(300, 226, "Цариградско", 30)}${street(48, 240, "Т. Александров", -6)}
-      <path d="M-5 480 V410 Q40 392 72 402 Q112 352 152 388 Q186 344 216 372 Q252 330 292 378 Q330 362 365 392 V485Z" fill="url(#${id}-hill)" stroke="${P}" stroke-width="2"/>
-      <path d="M222 372 Q252 330 282 368 Q262 352 252 362 Q240 350 222 372Z" fill="${K.cream}" stroke="${P}" stroke-width="1.6"/>
-      <path d="M-5 480 V448 Q60 425 120 445 Q190 420 250 448 Q310 430 365 446 V485Z" fill="#7d60ad" opacity=".75"/>
-      ${lbl(100, 470, "Витоша", 13)}`
-  },
-  burgas: {
-    name: "Бургас",
+      { id: "nevski", name: "Ал. Невски", desc: "Златните куполи. Сборен пункт за всяка романтична мисия.", lat: 42.69581, lon: 23.33282 },
+      { id: "nedelya", name: "Св. Неделя", desc: "Сърцето на центъра.", lat: 42.69669, lon: 23.32153 },
+      { id: "teatar", name: "Народен театър", desc: "Фонтаните и градинката пред театъра.", lat: 42.69420, lon: 23.32651 },
+      { id: "ndk", name: "НДК", desc: "Разходка с количката по алеята.", lat: 42.68490, lon: 23.31892 },
+      { id: "borisova", name: "Борисова градина", desc: "Най-добрата разходка за Чери.", lat: 42.6880, lon: 23.3405 },
+      { id: "zhenski", name: "Женски пазар", desc: "Плодове, зеленчуци и всичко за пазарната мисия.", lat: 42.6994, lon: 23.3168 },
+      { id: "lavov", name: "Лъвов мост", desc: "Четирите лъва над реката.", lat: 42.7046, lon: 23.3239 }
+    ] },
+  burgas: { name: "Бургас", s: 42.482, w: 27.455, n: 42.512, e: 27.497, W: 3447, H: 3317, kx: 82077.651, ky: 110574,
     landmarks: [
-      { id: "most", name: "Мостът", desc: "Залезът над морето. Задължителна разходка.", x: 326, y: 246, q: "Мостът, Бургас" },
-      { id: "casino", name: "Морско казино", desc: "Входът на Морската градина.", x: 238, y: 206, q: "Морско казино, Бургас" },
-      { id: "gradina", name: "Морска градина", desc: "Алеите покрай морето. Рай за Чери.", x: 236, y: 140, q: "Морска градина, Бургас" },
-      { id: "katedrala", name: "Катедралата", desc: "Св. св. Кирил и Методий.", x: 176, y: 278, q: "Катедрален храм Св. св. Кирил и Методий, Бургас" },
-      { id: "flamingo", name: "Атанасовско езеро", desc: "Розовото езеро и фламингата.", x: 170, y: 60, q: "Атанасовско езеро" },
-      { id: "anastasia", name: "Св. Анастасия", desc: "Островът. Мисия с лодка.", x: 318, y: 398, q: "Остров Света Анастасия" },
-      { id: "port", name: "Пристанището", desc: "Крановете и корабите.", x: 196, y: 410, q: "Пристанище Бургас" }
-    ],
-    base: id => `<rect width="360" height="480" fill="url(#${id}-land)"/>
-      <path d="M266 -5 Q250 60 262 120 Q276 172 258 222 Q244 272 262 322 Q280 362 252 410 Q232 450 246 485 H365 V-5Z" fill="url(#${id}-water)" stroke="${P}" stroke-width="2"/>
-      <path d="M282 150 H348 M290 178 H340 M300 205 H352 M296 300 H344" class="glint"/>
-      ${waves([[300, 90], [320, 130], [296, 330], [330, 352], [290, 450], [326, 300]])}
-      <path d="M108 22 Q170 -2 232 30 Q252 70 222 100 Q170 122 120 96 Q88 60 108 22Z" fill="url(#${id}-salt)" stroke="${P}" stroke-width="2"/>
-      <path d="M130 40 H215 M122 60 H228 M128 80 H210 M150 28 V100 M190 26 V104" stroke="${K.cream}" stroke-width="1.4" opacity=".7"/>
-      <path d="M-5 158 Q60 148 92 190 Q112 242 80 290 Q40 322 -5 312Z" fill="url(#${id}-water)" stroke="${P}" stroke-width="2"/>
-      <path d="M-5 402 Q48 390 80 420 Q92 462 62 485 H-5Z" fill="url(#${id}-water)" stroke="${P}" stroke-width="2"/>
-      ${waves([[20, 230], [40, 260], [16, 440]])}
-      <path d="M230 118 Q250 172 236 222 Q226 272 240 330 L260 322 Q244 272 258 222 Q276 172 262 118Z" class="park"/>
-      ${tree(244, 250, 6)}${tree(250, 290, 6)}${tree(246, 176, 6)}
-      ${road("M-5 240 H232")}${road("M168 112 V360")}${road("M110 360 Q168 350 230 384")}${road("M96 112 Q160 140 232 136")}${road("M150 300 L238 252")}
-      ${street(206, 268, "Богориди", -29)}${street(158, 320, "Александровска", -90)}
-      <path d="M258 246 H322" stroke="${P}" stroke-width="8" stroke-linecap="round"/><path d="M258 246 H322" stroke="${K.cream}" stroke-width="4.4" stroke-linecap="round"/>
-      <path d="M176 396 H246 V430 H176Z" fill="${K.lav}" stroke="${P}" stroke-width="2"/>
-      ${lbl(42, 205, "Бургаско езеро", 10)}${lbl(318, 70, "Черно море", 13)}`
-  },
-  gabrovo: {
-    name: "Габрово",
+      { id: "most", name: "Мостът", desc: "Залезът над морето. Задължителна разходка.", lat: 42.4937, lon: 27.4872 },
+      { id: "casino", name: "Морско казино", desc: "Входът на Морската градина.", lat: 42.49472, lon: 27.48262 },
+      { id: "gradina", name: "Морска градина", desc: "Алеите покрай морето. Рай за Чери.", lat: 42.4995, lon: 27.4830 },
+      { id: "plaj", name: "Централен плаж", desc: "Пясък, море и мисия „сладолед“.", lat: 42.49180, lon: 27.48360 },
+      { id: "katedrala", name: "Катедралата", desc: "Св. св. Кирил и Методий.", lat: 42.49620, lon: 27.47410 },
+      { id: "port", name: "Морска гара", desc: "Пристанището и корабите.", lat: 42.48489, lon: 27.48264 }
+    ] },
+  gabrovo: { name: "Габрово", s: 42.860, w: 25.300, n: 42.888, e: 25.336, W: 2937, H: 3096, kx: 81581.054, ky: 110574,
     landmarks: [
-      { id: "racho", name: "Рачо Ковача", desc: "Основателят, на камъка в Янтра.", x: 178, y: 204, q: "Паметник на Рачо Ковача, Габрово" },
-      { id: "humor", name: "Дом на хумора", desc: "Единствената мисия, при която се смееш задължително.", x: 238, y: 130, q: "Дом на хумора и сатирата, Габрово" },
-      { id: "aprilov", name: "Априловската гимназия", desc: "Първото светско училище. Мисия за знания.", x: 108, y: 112, q: "Национална Априловска гимназия, Габрово" },
-      { id: "kula", name: "Часовниковата кула", desc: "Срещата в центъра.", x: 112, y: 258, q: "Часовникова кула, Габрово" },
-      { id: "etar", name: "Етъра", desc: "Воденицата и занаятчийската чаршия.", x: 250, y: 382, q: "Етнографски музей на открито Етър" },
-      { id: "uzana", name: "Узана", desc: "Географският център на България. Пикник!", x: 58, y: 418, q: "Узана, Габрово" },
-      { id: "shipka", name: "Шипка", desc: "Нагоре по пътя на юг.", x: 312, y: 438, q: "Паметник на свободата, Шипка" }
-    ],
-    base: id => `<rect width="360" height="480" fill="url(#${id}-land)"/>
-      <path d="M-5 -5 H82 Q102 60 72 120 Q96 200 62 280 Q92 360 62 485 H-5Z" fill="url(#${id}-hill)" stroke="${P}" stroke-width="2"/>
-      <path d="M365 -5 H286 Q266 80 296 150 Q266 230 300 300 Q272 380 300 485 H365Z" fill="url(#${id}-hill)" stroke="${P}" stroke-width="2"/>
-      ${tree(30, 40, 9, "#8bbf9a")}${tree(52, 90, 8, "#8bbf9a")}${tree(24, 180, 9, "#8bbf9a")}${tree(40, 300, 8, "#8bbf9a")}${tree(320, 60, 9, "#8bbf9a")}${tree(336, 200, 8, "#8bbf9a")}${tree(318, 320, 9, "#8bbf9a")}${tree(338, 120, 7, "#8bbf9a")}
-      <path d="M8 398 Q60 378 104 408 Q94 452 42 462 Q8 452 8 398Z" class="park"/>
-      ${road("M138 485 Q146 300 128 -5")}${road("M236 485 Q244 300 226 -5")}
-      <path d="M192 485 Q168 420 202 378 Q232 338 192 290 Q160 250 178 200 Q196 150 166 100 Q146 50 172 -5" class="yantra"/>
-      <path d="M192 485 Q168 420 202 378 Q232 338 192 290 Q160 250 178 200 Q196 150 166 100 Q146 50 172 -5" class="yantra-in"/>
-      ${road("M128 150 H230")}${road("M132 240 H234")}${road("M140 330 H240")}
-      <path d="M152 145 q14 -10 28 0 M160 235 q14 -10 28 0 M190 325 q14 -10 28 0" fill="none" stroke="${P}" stroke-width="2"/>
-      ${street(126, 120, "Брянска", -88)}${lbl(208, 62, "р. Янтра", 11)}
-      ${lbl(322, 410, "на юг →", 9)}`
-  }
+      { id: "humor", name: "Дом на хумора", desc: "Единствената мисия, при която се смееш задължително.", lat: 42.87955, lon: 25.31813 },
+      { id: "racho", name: "Рачо Ковача", desc: "Основателят, на камъка в Янтра.", lat: 42.87395, lon: 25.31835 },
+      { id: "kula", name: "Часовниковата кула", desc: "Срещата в центъра.", lat: 42.87335, lon: 25.31965 },
+      { id: "aprilov", name: "Априловската гимназия", desc: "Първото светско училище. Мисия за знания.", lat: 42.86945, lon: 25.31742 }
+    ] }
 };
 
-export function citySvg(key, opts = {}) {
-  const c = CITIES[key], id = "m" + key;
-  const lms = c.landmarks.map(l => `<g class="lm" data-lm="${l.id}" transform="translate(${l.x} ${l.y})"><circle r="26" fill="transparent" stroke="none"/><g filter="url(#handMap)" stroke="${P}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id]}</g>${lbl(0, 30, l.name)}</g>`).join("");
-  return `<svg class="citymap" viewBox="0 0 360 480" data-city="${key}" xmlns="http://www.w3.org/2000/svg">${defs(id)}<g filter="url(#handMap)">${c.base(id)}</g>${lms}<g class="pins"></g>${frame(id, c.name)}</svg>`;
-}
+export const proj = (k, lat, lon) => { const c = CITIES[k]; return { x: (lon - c.w) * c.kx, y: (c.n - lat) * c.ky }; };
+export const unproj = (k, x, y) => { const c = CITIES[k]; return { lat: +(c.n - y / c.ky).toFixed(6), lon: +(c.w + x / c.kx).toFixed(6) }; };
+export const inCity = (k, lat, lon) => { const c = CITIES[k]; return lat >= c.s && lat <= c.n && lon >= c.w && lon <= c.e; };
+export const cityOf = (lat, lon) => Object.keys(CITIES).find(k => inCity(k, lat, lon));
 
-// Карфица върху картата (x, y в рамката 360 × 480)
-export const pinSvg = (x, y, cls = "", attrs = "") => `<g class="mpin ${cls}" transform="translate(${x} ${y})" ${attrs}><ellipse cy="2" rx="7" ry="2.6" fill="${P}" opacity=".35"/><g class="mpin-b"><path d="M0 0 C0 0 -12 -15 -12 -23 A12 12 0 0 1 12 -23 C12 -15 0 0 0 0Z" fill="${K.neon}" stroke="${P}" stroke-width="2"/><circle cy="-23" r="4.6" fill="${K.cream}" stroke="${P}" stroke-width="1.4"/></g></g>`;
+const svgCache = {};
+async function loadSvg(k) { return svgCache[k] ??= fetch(`maps/${k}.svg`).then(r => { if (!r.ok) throw new Error("map " + r.status); return r.text(); }); }
+
+const badge = l => `<g class="lm" data-lm="${l.id}"><circle r="27" fill="${K.cream}" stroke="${K.neon}" stroke-width="3.5"/><g transform="scale(.82)" stroke="${P}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id] || ""}</g><text class="lm-lbl" y="44" text-anchor="middle">${l.name}</text></g>`;
+const pin = (attrs, cls = "") => `<g class="mpin ${cls}" ${attrs}><ellipse cy="2" rx="9" ry="3.4" fill="${P}" opacity=".35"/><g class="mpin-b"><path d="M0 0 C0 0 -16 -20 -16 -30 A16 16 0 0 1 16 -30 C16 -20 0 0 0 0Z" fill="${K.neon}" stroke="#fff" stroke-width="3"/><circle cy="-30" r="6" fill="#fff"/></g></g>`;
+
+// Монтира картата в el. opts: { pins:[{id,lat,lon,urgent}], places:[{id,lat,lon,name,color,body}], pick:{lat,lon}|null, sel, onTap(hit) }
+// hit = { lm } | { pin } | { place } | { lat, lon }. Връща { zoom(f), reset(), destroy() }.
+export async function mountMap(el, k, opts = {}) {
+  const c = CITIES[k];
+  el.innerHTML = `<div class="map-loading">Зареждам картата…</div>`;
+  let text; try { text = await loadSvg(k); } catch { el.innerHTML = `<div class="map-loading">Картата не се зареди. Провери интернета.</div>`; return null; }
+  el.innerHTML = text;
+  const svg = el.querySelector("svg"); svg.classList.add("osm");
+  const ov = document.createElementNS("http://www.w3.org/2000/svg", "g"); ov.setAttribute("class", "ov"); svg.appendChild(ov);
+  const marks = [];
+  const place = (html, lat, lon, extra = "") => { const p = proj(k, lat, lon); ov.insertAdjacentHTML("beforeend", `<g class="mk ${extra}" data-x="${p.x}" data-y="${p.y}">${html}</g>`); marks.push(ov.lastElementChild); };
+  c.landmarks.forEach(l => place(badge(l), l.lat, l.lon, l.id === opts.sel ? "sel" : ""));
+  (opts.places || []).forEach(p => place(`<g class="pl" data-place="${p.id}"><path d="M0 0 C-6 -10 -24 -18 -24 -34 A24 24 0 0 1 24 -34 C24 -18 6 -10 0 0Z" fill="#fff" stroke="${p.color}" stroke-width="5"/><svg x="-17" y="-51" width="34" height="34" viewBox="0 0 64 64">${p.body}</svg><text class="pl-lbl" y="18" text-anchor="middle">${p.name}</text></g>`, p.lat, p.lon, "pinmk plmk"));
+  (opts.pins || []).forEach(q => place(pin(`data-pin="${q.id}"`, q.urgent ? "urgent" : ""), q.lat, q.lon, "pinmk"));
+  if (opts.pick) place(pin(`data-pick="1"`), opts.pick.lat, opts.pick.lon, "pinmk");
+
+  // изглед: [x, y, w, h] в метри
+  const full = [0, 0, c.W, c.H], minW = 260;
+  let vb = opts.view ? opts.view.slice() : (() => { const pts = c.landmarks.map(l => proj(k, l.lat, l.lon)); const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length; const w = c.W / 2.2, h = w * (el.clientHeight || 1) / (el.clientWidth || 1); return [cx - w / 2, cy - h / 2, w, h]; })();
+  const clamp = () => { const ar = el.clientHeight / el.clientWidth || 1; vb[2] = Math.max(minW, Math.min(c.W * 1.05, vb[2])); vb[3] = vb[2] * ar;
+    vb[0] = Math.max(-vb[2] * .3, Math.min(c.W - vb[2] * .7, vb[0])); vb[1] = Math.max(-vb[3] * .3, Math.min(c.H - vb[3] * .7, vb[1])); };
+  const apply = () => { if (!el.isConnected || !el.clientWidth || !el.clientHeight) return; clamp(); svg.setAttribute("viewBox", vb.map(v => v.toFixed(1)).join(" "));
+    const s = vb[2] / el.clientWidth; // метри на пиксел
+    marks.forEach(m => m.setAttribute("transform", `translate(${m.dataset.x} ${m.dataset.y}) scale(${(s * (m.classList.contains("pinmk") ? 1 : .8)).toFixed(3)})`));
+    svg.classList.toggle("z-far", s > 4.2); svg.classList.toggle("z-near", s < 1.6); opts.onView?.(vb.slice()); };
+  const toMap = (cx, cy) => { const r = svg.getBoundingClientRect(); return [vb[0] + (cx - r.left) / r.width * vb[2], vb[1] + (cy - r.top) / r.height * vb[3]]; };
+  const zoomAt = (f, cx, cy) => { const [mx, my] = toMap(cx, cy); const nw = Math.max(minW, Math.min(c.W * 1.05, vb[2] / f)); const r = nw / vb[2]; vb = [mx - (mx - vb[0]) * r, my - (my - vb[1]) * r, nw, vb[3] * r]; apply(); };
+
+  // жестове: влачене, щипване, колелце, двойно докосване, докосване
+  const pts = new Map(); let start = null, moved = false, lastTap = 0, pinch = null;
+  svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, vb: vb.slice() }; moved = false; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), vb: vb.slice(), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; moved = true; } });
+  svg.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); const r = svg.getBoundingClientRect();
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const dd = Math.hypot(a[0] - b[0], a[1] - b[1]); vb = pinch.vb.slice(); const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+      vb[0] -= (cx - pinch.cx) / r.width * vb[2]; vb[1] -= (cy - pinch.cy) / r.height * vb[3]; zoomAt(dd / pinch.d, cx, cy); return; }
+    if (pts.size === 1 && start) { const dx = e.clientX - start.x, dy = e.clientY - start.y; if (Math.hypot(dx, dy) > 6) moved = true;
+      if (moved) { vb = [start.vb[0] - dx / r.width * start.vb[2], start.vb[1] - dy / r.height * start.vb[3], start.vb[2], start.vb[3]]; apply(); } } });
+  const up = e => { const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (was === 1 && !moved && e.type === "pointerup") {
+      const now = Date.now();
+      if (now - lastTap < 300) { zoomAt(2, e.clientX, e.clientY); lastTap = 0; return; }
+      lastTap = now;
+      const t = document.elementFromPoint(e.clientX, e.clientY), lm = t?.closest?.("[data-lm]"), pn = t?.closest?.("[data-pin]"), pl = t?.closest?.("[data-place]");
+      if (pn) return opts.onTap?.({ pin: pn.dataset.pin });
+      if (pl) return opts.onTap?.({ place: pl.dataset.place });
+      if (lm) return opts.onTap?.({ lm: lm.dataset.lm });
+      const [mx, my] = toMap(e.clientX, e.clientY); opts.onTap?.(unproj(k, mx, my)); }
+    if (pts.size === 1) { const [p] = [...pts.values()]; start = { x: p[0], y: p[1], vb: vb.slice() }; } };
+  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : .8, e.clientX, e.clientY); }, { passive: false });
+  const ro = new ResizeObserver(() => apply()); ro.observe(el);
+  apply();
+  const centre = () => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  return {
+    zoom: f => zoomAt(f, ...centre()),
+    reset: () => { vb = full.slice(); apply(); },
+    focus: (lat, lon, w = 700) => { const p = proj(k, lat, lon); const h = w * el.clientHeight / el.clientWidth; vb = [p.x - w / 2, p.y - h / 2, w, h]; apply(); },
+    destroy: () => ro.disconnect()
+  };
+}
