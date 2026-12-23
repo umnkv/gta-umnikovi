@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14052e"/><stop offset=".45" stop-color="#7a1fa2"/><stop offset=".7" stop-color="#ff2e88"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff2e88"/></linearGradient>
+<clipPath id="c"><circle cx="450" cy="900" r="300"/></clipPath></defs>
+<rect width="900" height="1600" fill="url(#s)"/>
+<g clip-path="url(#c)"><rect x="150" y="600" width="600" height="600" fill="url(#sun)"/>
+<g fill="#3a0b5c"><rect x="150" y="930" width="600" height="14"/><rect x="150" y="980" width="600" height="20"/><rect x="150" y="1040" width="600" height="28"/><rect x="150" y="1110" width="600" height="40"/></g></g>
+<rect y="1180" width="900" height="420" fill="#1a0634"/>
+<g stroke="#ff2e88" stroke-width="3" opacity=".7"><line x1="0" y1="1180" x2="900" y2="1180"/><line x1="0" y1="1220" x2="900" y2="1220"/><line x1="0" y1="1290" x2="900" y2="1290"/><line x1="0" y1="1400" x2="900" y2="1400"/><line x1="0" y1="1580" x2="900" y2="1580"/>
+<line x1="450" y1="1180" x2="450" y2="1600"/><line x1="380" y1="1180" x2="150" y2="1600"/><line x1="520" y1="1180" x2="750" y2="1600"/><line x1="310" y1="1180" x2="-150" y2="1600"/><line x1="590" y1="1180" x2="1050" y2="1600"/></g>
+<g fill="#0c0219"><path d="M120 1190 C125 1050 135 950 160 860 L172 864 C150 955 142 1050 140 1190Z"/><path d="M166 862 c-50 -30 -110 -20 -150 15 c55 -15 100 -8 145 8z M166 862 c-20 -50 -75 -75 -130 -65 c45 15 85 40 125 75z M166 862 c40 -45 100 -50 145 -25 c-55 0 -100 15 -140 40z M166 862 c55 -5 105 25 120 70 c-40 -30 -75 -45 -118 -55z"/>
+<path d="M770 1190 C766 1080 758 1000 740 930 L752 927 C770 1000 780 1080 786 1190Z"/><path d="M746 930 c-45 -25 -95 -15 -125 15 c45 -12 85 -6 120 5z M746 930 c-15 -45 -60 -65 -105 -60 c40 12 70 32 100 65z M746 930 c35 -40 85 -42 120 -22 c-45 0 -85 12 -115 32z M746 930 c45 -4 90 22 100 58 c-32 -24 -62 -36 -96 -44z"/></g>
+</svg>

@@ -1,0 +1,129 @@
+:root {
+  --bg: #0b0614; --panel: #160b29; --line: #2d1a4d;
+  --pink: #ff2e88; --orange: #ff8a3d; --yellow: #ffd23f; --cyan: #00e5ff;
+  --text: #f6ecff; --muted: #b49ccf;
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input, textarea, select { font: inherit; color: var(--text); background: #0f0720; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; width: 100%; outline: none; }
+input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ---------- Интро ---------- */
+#intro { background: #05010c; justify-content: flex-end; }
+.intro-poster { position: absolute; inset: 0; background-size: cover; background-position: center top; animation: breathe 14s ease-in-out infinite alternate; }
+.intro-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,1,12,0) 40%, rgba(5,1,12,.85) 85%); }
+.intro-content { position: relative; padding: 0 24px calc(48px + var(--safe-bot)); text-align: center; }
+.intro-logo { width: min(86vw, 420px); opacity: 0; transform: translateY(20px) scale(.96); animation: rise 1.2s .4s cubic-bezier(.2,.8,.2,1) forwards; filter: drop-shadow(0 6px 30px rgba(255,46,136,.45)); }
+.intro-tagline { font-family: "Russo One"; letter-spacing: 4px; color: var(--cyan); margin-top: 10px; font-size: 14px; opacity: 0; animation: fade 1s 1.4s forwards; }
+.intro-tap { margin-top: 36px; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: 0; animation: fade 1s 2.2s forwards, pulse 2s 3.2s infinite; }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes fade { to { opacity: 1; } }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* ---------- Вход ---------- */
+#login { align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #3a0b5c, var(--bg) 70%); padding: 24px; }
+.login-box { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.login-logo { width: 80%; margin: 0 auto 16px; }
+.login-err { color: var(--pink); font-size: 13px; min-height: 18px; }
+#loginDemo, #loginCloud { display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Бутони ---------- */
+.btn { padding: 14px 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-weight: 700; letter-spacing: .5px; }
+.btn.primary { background: linear-gradient(90deg, var(--pink), var(--orange)); border: 0; color: #fff; box-shadow: 0 6px 24px rgba(255,46,136,.35); }
+.btn.cyan { background: linear-gradient(90deg, #00b8d4, var(--cyan)); color: #04121a; border: 0; }
+.btn.small { padding: 9px 12px; font-size: 13px; border-radius: 10px; }
+.btn:active { transform: scale(.97); }
+
+/* ---------- HUD ---------- */
+.hud { display: flex; align-items: center; gap: 12px; padding: calc(12px + var(--safe-top)) 16px 12px; background: linear-gradient(180deg, #1d0838, transparent); }
+.hud-avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--cyan); object-fit: cover; background: var(--panel); }
+.hud-who { flex: 1; }
+.hud-name { font-family: "Russo One"; font-size: 18px; }
+.hud-rank { font-size: 12px; color: var(--yellow); letter-spacing: 1px; text-transform: uppercase; }
+.hud-money { text-align: right; }
+.hud-points { font-family: "Russo One"; font-size: 24px; color: #7dff9b; text-shadow: 0 0 12px rgba(125,255,155,.5); }
+.hud-points::before { content: "★ "; font-size: 16px; }
+.hud-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+.tabs { display: flex; gap: 6px; padding: 0 16px 10px; }
+.tab { flex: 1; padding: 10px; border-radius: 12px; font-weight: 700; color: var(--muted); background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
+.tab.active { color: #fff; border-color: var(--pink); box-shadow: inset 0 -3px 0 var(--pink); }
+
+.tab-body { flex: 1; overflow-y: auto; padding: 6px 16px calc(100px + var(--safe-bot)); -webkit-overflow-scrolling: touch; }
+.section-title { font-family: "Russo One"; font-size: 13px; letter-spacing: 3px; color: var(--cyan); margin: 18px 0 10px; text-transform: uppercase; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; line-height: 1.5; }
+
+/* ---------- Карта мисия ---------- */
+.mission { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--pink); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.mission.accepted { border-left-color: var(--yellow); }
+.mission.review { border-left-color: var(--cyan); }
+.mission.passed { border-left-color: #7dff9b; opacity: .8; }
+.m-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.m-title { font-weight: 800; font-size: 16px; line-height: 1.3; }
+.m-stars { color: var(--yellow); white-space: nowrap; letter-spacing: 1px; }
+.m-stars .off { color: #3b2a55; }
+.m-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+.chip { padding: 4px 8px; border-radius: 8px; background: #0f0720; border: 1px solid var(--line); color: var(--muted); }
+.chip.late { color: var(--pink); border-color: var(--pink); }
+.chip.reward { color: var(--yellow); }
+.m-note { margin-top: 8px; font-size: 14px; color: #ddd0f0; line-height: 1.4; white-space: pre-wrap; }
+.m-photo { margin-top: 10px; width: 100%; border-radius: 12px; max-height: 260px; object-fit: cover; }
+.m-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.m-actions .btn { flex: 1; }
+.status { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 800; }
+.status.new { color: var(--pink); } .status.accepted { color: var(--yellow); } .status.review { color: var(--cyan); } .status.passed { color: #7dff9b; }
+
+/* ---------- Награди ---------- */
+.reward { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+.reward-icon { font-size: 28px; }
+.reward-body { flex: 1; }
+.reward-title { font-weight: 800; }
+.reward-cost { color: #7dff9b; font-family: "Russo One"; font-size: 14px; margin-top: 2px; }
+
+/* ---------- Досие ---------- */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.stat-num { font-family: "Russo One"; font-size: 26px; color: var(--yellow); }
+.stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.rank-bar { height: 10px; border-radius: 6px; background: #0f0720; overflow: hidden; margin-top: 8px; border: 1px solid var(--line); }
+.rank-fill { height: 100%; background: linear-gradient(90deg, var(--pink), var(--yellow)); }
+.pet-card { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.pet-card img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--yellow); }
+
+/* ---------- FAB ---------- */
+.fab { position: fixed; right: 20px; bottom: calc(24px + var(--safe-bot)); width: 64px; height: 64px; border-radius: 50%; font-size: 32px; color: #fff; background: linear-gradient(135deg, var(--pink), var(--orange)); box-shadow: 0 10px 30px rgba(255,46,136,.5); }
+
+/* ---------- Модал ---------- */
+.modal { position: fixed; inset: 0; background: rgba(5,1,12,.75); display: flex; align-items: flex-end; z-index: 20; backdrop-filter: blur(6px); }
+.modal-card { width: 100%; max-height: 92vh; overflow-y: auto; background: var(--panel); border-top: 2px solid var(--pink); border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + var(--safe-bot)); display: flex; flex-direction: column; gap: 12px; animation: up .25s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.modal-card h3 { font-family: "Russo One"; letter-spacing: 2px; font-size: 18px; }
+.star-pick { display: flex; gap: 6px; font-size: 32px; }
+.star-pick button { color: #3b2a55; } .star-pick button.on { color: var(--yellow); text-shadow: 0 0 10px rgba(255,210,63,.6); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { font-size: 12px; padding: 6px 10px; border-radius: 10px; background: #0f0720; border: 1px solid var(--line); color: var(--muted); }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; }
+label.lbl { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: -6px; }
+
+/* ---------- Мисията е изпълнена ---------- */
+.passed { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; }
+.passed-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: saturate(1.3); animation: zoomIn 4s ease-out forwards; }
+.passed::after { content: ""; position: absolute; inset: 0; background: rgba(5,1,12,.35); }
+.passed-band { position: relative; z-index: 1; width: 100%; text-align: center; padding: 26px 10px; background: linear-gradient(90deg, transparent, rgba(5,1,12,.85) 15%, rgba(5,1,12,.85) 85%, transparent); animation: band .5s cubic-bezier(.2,.9,.2,1); }
+.passed-title { font-family: "Russo One"; font-size: clamp(26px, 8vw, 44px); color: var(--yellow); letter-spacing: 2px; text-shadow: 0 0 18px rgba(255,210,63,.6), 3px 3px 0 #000; }
+.passed-mission { margin-top: 8px; color: #fff; font-weight: 600; }
+.passed-points { margin-top: 10px; font-family: "Russo One"; font-size: 26px; color: #7dff9b; text-shadow: 0 0 14px rgba(125,255,155,.6); }
+.passed.fail .passed-title { color: var(--pink); text-shadow: 0 0 18px rgba(255,46,136,.6), 3px 3px 0 #000; }
+@keyframes band { from { transform: scaleY(0); opacity: 0; } }
+@keyframes zoomIn { from { transform: scale(1.15); } to { transform: scale(1); } }
+
+/* ---------- Тост ---------- */
+.toast { position: fixed; left: 50%; top: calc(16px + var(--safe-top)); transform: translateX(-50%); z-index: 40; background: #1d0838; border: 1px solid var(--cyan); padding: 12px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-width: 90vw; text-align: center; }

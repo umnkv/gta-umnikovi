@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0614">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Umnikovi">
+<title>GTA Umnikovi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Pacifico&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+  <!-- Интро -->
+  <section id="intro" class="screen active">
+    <div class="intro-poster" id="introPoster"></div>
+    <div class="intro-shade"></div>
+    <div class="intro-content">
+      <img id="introLogo" class="intro-logo" alt="">
+      <div class="intro-tagline" id="introTagline"></div>
+      <div class="intro-tap" id="introTap"></div>
+    </div>
+  </section>
+
+  <!-- Вход / избор на роля -->
+  <section id="login" class="screen">
+    <div class="login-box">
+      <img id="loginLogo" class="login-logo" alt="">
+      <div id="loginCloud">
+        <input id="loginEmail" type="email" placeholder="Имейл" autocomplete="username">
+        <input id="loginPass" type="password" placeholder="Парола" autocomplete="current-password">
+        <button class="btn primary" id="loginBtn">Влез</button>
+        <div class="login-err" id="loginErr"></div>
+      </div>
+      <div id="loginDemo">
+        <p class="muted">Демо режим (само на това устройство). Кой си ти?</p>
+        <button class="btn primary" data-role="boss" id="demoBoss"></button>
+        <button class="btn" data-role="agent" id="demoAgent"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Основен екран -->
+  <section id="main" class="screen">
+    <header class="hud">
+      <img class="hud-avatar" id="hudAvatar" alt="">
+      <div class="hud-who">
+        <div class="hud-name" id="hudName"></div>
+        <div class="hud-rank" id="hudRank"></div>
+      </div>
+      <div class="hud-money">
+        <div class="hud-points" id="hudPoints">0</div>
+        <div class="hud-label">респект</div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="missions">Мисии</button>
+      <button class="tab" data-tab="rewards">Награди</button>
+      <button class="tab" data-tab="stats">Досие</button>
+    </nav>
+
+    <div class="tab-body" id="tab-missions"></div>
+    <div class="tab-body hidden" id="tab-rewards"></div>
+    <div class="tab-body hidden" id="tab-stats"></div>
+
+    <button class="fab hidden" id="fab">＋</button>
+  </section>
+
+  <!-- Модален прозорец -->
+  <div class="modal hidden" id="modal"><div class="modal-card" id="modalCard"></div></div>
+
+  <!-- Мисията е изпълнена -->
+  <div class="passed hidden" id="passed">
+    <div class="passed-bg" id="passedBg"></div>
+    <div class="passed-band">
+      <div class="passed-title" id="passedTitle"></div>
+      <div class="passed-mission" id="passedMission"></div>
+      <div class="passed-points" id="passedPoints"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
