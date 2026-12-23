@@ -76,9 +76,11 @@ export const inCity = (k, lat, lon) => { const c = CITIES[k]; return lat >= c.s 
 export const cityOf = (lat, lon) => Object.keys(CITIES).find(k => inCity(k, lat, lon));
 
 // ---------- стилът на картата (схема OpenMapTiles; цветовете са на едно място) ----------
-const M = { land: "#3b4052", resid: "#3f4558", block: "#42475b", green: "#3f5f52", grass: "#42604f", water: "#2f8c99", shore: "#63b6c0", sand: "#8a7f6a",
-  r0: "#535970", r1: "#5b6175", r2: "#747a8e", r3: "#8b91a3", r4: "#c9cbd6", r5: "#e7e1ef", casing: "#2d303e", rail: "#6d7288",
-  bld: "#4a5065", bldLine: "#5e6580", bldShade: "#272a37", street: "#d9dbe5", place: "#f3eef8", halo: "#2a2d3a", wname: "#c4e9ed", whalo: "#226a74" };
+// Светлата карта на GTA VI (v7, Радион 23.12 със снимка от играта): тюркоазена вода, светлосива суша,
+// бели пътища с тънък кант, зелени паркове, пясъчни плажове; градовете с бели надписи и тъмен контур.
+const M = { land: "#e3e7ef", resid: "#dce1eb", block: "#d4dae6", green: "#6cc184", grass: "#86cd91", water: "#3fb6e6", shore: "#9fdcf3", sand: "#f1dfa4",
+  r0: "#f6f7fa", r1: "#ffffff", r2: "#ffffff", r3: "#ffffff", r4: "#ffffff", r5: "#ffffff", casing: "#b3bccd", rail: "#a7b0c3",
+  bld: "#c4ccdc", bldLine: "#b1bbcf", bldShade: "#aab4c8", street: "#4f566b", streetHalo: "#ffffff", place: "#ffffff", halo: "#1e2238", wname: "#ffffff", whalo: "#1f78a8" };
 const cls = ["get", "class"], NAME = ["coalesce", ["get", "name:bg"], ["get", "name"]], isLine = ["==", ["geometry-type"], "LineString"];
 const inCls = (...a) => ["match", cls, a, true, false];
 const byCls = (mw, tr, pr, se, te, mi, sv) => ["match", cls, "motorway", mw, "trunk", tr, "primary", pr, "secondary", se, "tertiary", te, "minor", mi, sv];
@@ -97,35 +99,35 @@ const STYLE = {
     { id: "bg", type: "background", paint: { "background-color": M.land } },
     L("park", "fill", "park", { paint: { "fill-color": M.green, "fill-opacity": .3 } }),
     L("landuse", "fill", "landuse", { filter: inCls("residential", "commercial", "retail", "industrial", "railway", "school", "university", "college", "hospital", "cemetery", "stadium", "pitch", "playground", "track"),
-      paint: { "fill-color": ["match", cls, "residential", M.resid, ["cemetery"], "#40574f", ["stadium", "pitch", "playground", "track"], "#476856", M.block] } }),
+      paint: { "fill-color": ["match", cls, "residential", M.resid, ["cemetery"], "#a9d6b2", ["stadium", "pitch", "playground", "track"], "#8fd09c", M.block] } }),
     L("landcover", "fill", "landcover", { filter: inCls("wood", "grass", "sand", "wetland", "rock", "ice"),
-      paint: { "fill-color": ["match", cls, "wood", M.green, "grass", M.grass, "sand", M.sand, "wetland", "#3c5f60", "rock", "#4a4e5d", "#8089a0"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 7, .7, 11, 1] } }),
+      paint: { "fill-color": ["match", cls, "wood", M.green, "grass", M.grass, "sand", M.sand, "wetland", "#86ccb8", "rock", "#cfd4dd", "#d4dae6"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 7, .7, 11, 1] } }),
     L("water", "fill", "water", { paint: { "fill-color": M.water } }),
     L("shore", "line", "water", { minzoom: 9, paint: { "line-color": M.shore, "line-opacity": .6, "line-width": ["interpolate", ["linear"], ["zoom"], 9, .6, 15, 1.4] } }),
     L("waterway", "line", "waterway", { filter: ["step", ["zoom"], ["==", cls, "river"], 12.5, true], layout: road, paint: { "line-color": M.water, "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, .55, 13, 1], "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 9, ["match", cls, "river", 1, .4], 14, ["match", cls, "river", 4, 1.4], 18, ["match", cls, "river", 12, 5]] } }),
-    L("aero-area", "fill", "aeroway", { minzoom: 11, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#464c61" } }),
-    L("aero-line", "line", "aeroway", { minzoom: 11, filter: isLine, paint: { "line-color": "#6b7187", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, ["match", cls, "runway", 2, .6], 15, ["match", cls, "runway", 22, 6]] } }),
-    L("road-area", "fill", "transportation", { minzoom: 13, filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!=", ["get", "brunnel"], "tunnel"]], paint: { "fill-color": "#484e63" } }),
+    L("aero-area", "fill", "aeroway", { minzoom: 11, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#d0d6e1" } }),
+    L("aero-line", "line", "aeroway", { minzoom: 11, filter: isLine, paint: { "line-color": "#b8c0cf", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, ["match", cls, "runway", 2, .6], 15, ["match", cls, "runway", 22, 6]] } }),
+    L("road-area", "fill", "transportation", { minzoom: 13, filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!=", ["get", "brunnel"], "tunnel"]], paint: { "fill-color": "#f6f7fa" } }),
     L("bld-shade", "fill", "building", { minzoom: 15, paint: { "fill-color": M.bldShade, "fill-opacity": .75, "fill-translate": ["interpolate", ["linear"], ["zoom"], 15, ["literal", [1, 1]], 18, ["literal", [4, 4]]] } }),
-    L("path", "line", "transportation", { minzoom: 14.5, filter: ["all", isLine, inCls("path", "track")], layout: road, paint: { "line-color": "#666c81", "line-width": ["interpolate", ["linear"], ["zoom"], 14.5, .7, 18, 2.4], "line-dasharray": [2, 1.6] } }),
+    L("path", "line", "transportation", { minzoom: 14.5, filter: ["all", isLine, inCls("path", "track")], layout: road, paint: { "line-color": "#aeb7c8", "line-width": ["interpolate", ["linear"], ["zoom"], 14.5, .7, 18, 2.4], "line-dasharray": [2, 1.6] } }),
     L("road-service", "line", "transportation", { minzoom: 13.5, filter: ["all", isLine, inCls("service", "busway", "raceway")], layout: road, paint: { "line-color": M.r0, "line-width": roadW(), "line-opacity": tunnel } }),
     L("road-casing", "line", "transportation", { minzoom: 10, filter: ["all", isLine, inCls(...ROADS)], layout: road, paint: { "line-color": M.casing, "line-width": roadW(1.6), "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0, 12, .7] } }),
     L("road", "line", "transportation", { filter: ["all", isLine, inCls(...ROADS)], layout: { ...road, "line-sort-key": byCls(6, 5, 4, 3, 2, 1, 0) },
       paint: { "line-color": byCls(M.r5, M.r4, M.r4, M.r3, M.r2, M.r1, M.r0), "line-width": roadW(), "line-opacity": tunnel } }),
     L("rail", "line", "transportation", { minzoom: 10, filter: ["all", isLine, inCls("rail")], paint: { "line-color": M.rail, "line-opacity": .8, "line-width": ["interpolate", ["linear"], ["zoom"], 10, .6, 16, 1.6], "line-dasharray": [4, 3] } }),
     L("bld", "fill", "building", { minzoom: 13.5, paint: { "fill-color": M.bld, "fill-outline-color": M.bldLine, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 14.5, 1] } }),
-    L("border", "line", "boundary", { filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]], paint: { "line-color": "#8d93a8", "line-opacity": .6, "line-width": 1, "line-dasharray": [3, 2] } }),
+    L("border", "line", "boundary", { filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]], paint: { "line-color": "#7a8299", "line-opacity": .6, "line-width": 1, "line-dasharray": [3, 2] } }),
     L("water-name", "symbol", "water_name", { minzoom: 9, filter: ["!", isLine], layout: txt(["interpolate", ["linear"], ["zoom"], 9, 11, 15, 14], false, { "text-letter-spacing": .08, "text-max-width": 7 }), paint: ink(M.wname, M.whalo, 1) }),
     L("water-line", "symbol", "water_name", { minzoom: 12, filter: isLine, layout: txt(12, false, { "text-letter-spacing": .08, "symbol-placement": "line" }), paint: ink(M.wname, M.whalo, 1) }),
-    L("street-minor", "symbol", "transportation_name", { minzoom: 15, filter: inCls("minor", "service", "path", "track"), layout: txt(["interpolate", ["linear"], ["zoom"], 15, 10, 18, 13], false, { "symbol-placement": "line", "symbol-spacing": 300, "text-letter-spacing": .02 }), paint: ink(M.street, M.halo, 1.3) }),
-    L("street", "symbol", "transportation_name", { minzoom: 13, filter: inCls("motorway", "trunk", "primary", "secondary", "tertiary"), layout: txt(["interpolate", ["linear"], ["zoom"], 13, 10.5, 18, 14.5], false, { "symbol-placement": "line", "symbol-spacing": 320, "text-letter-spacing": .02 }), paint: ink(M.street, M.halo, 1.4) }),
-    L("station", "symbol", "poi", { minzoom: 14, filter: ["all", ["==", cls, "railway"], ["==", ["get", "subclass"], "station"]], layout: txt(11, false, { "text-max-width": 8 }), paint: ink("#c9cbd6") }),
-    L("airport", "symbol", "aerodrome_label", { minzoom: 10, layout: txt(11, true, { "text-transform": "uppercase", "text-letter-spacing": .1, "text-max-width": 8 }), paint: ink("#c9cbd6") }),
+    L("street-minor", "symbol", "transportation_name", { minzoom: 15, filter: inCls("minor", "service", "path", "track"), layout: txt(["interpolate", ["linear"], ["zoom"], 15, 10, 18, 13], false, { "symbol-placement": "line", "symbol-spacing": 300, "text-letter-spacing": .02 }), paint: ink(M.street, M.streetHalo, 1.3) }),
+    L("street", "symbol", "transportation_name", { minzoom: 13, filter: inCls("motorway", "trunk", "primary", "secondary", "tertiary"), layout: txt(["interpolate", ["linear"], ["zoom"], 13, 10.5, 18, 14.5], false, { "symbol-placement": "line", "symbol-spacing": 320, "text-letter-spacing": .02 }), paint: ink(M.street, M.streetHalo, 1.4) }),
+    L("station", "symbol", "poi", { minzoom: 14, filter: ["all", ["==", cls, "railway"], ["==", ["get", "subclass"], "station"]], layout: txt(11, false, { "text-max-width": 8 }), paint: ink(M.street, M.streetHalo) }),
+    L("airport", "symbol", "aerodrome_label", { minzoom: 10, layout: txt(11, true, { "text-transform": "uppercase", "text-letter-spacing": .1, "text-max-width": 8 }), paint: ink("#fff", M.halo, 1.5) }),
     L("place-hood", "symbol", "place", { minzoom: 11.5, filter: inCls("suburb", "quarter", "neighbourhood"), layout: txt(["interpolate", ["linear"], ["zoom"], 11.5, 10, 16, 13.5], true, { "text-transform": "uppercase", "text-letter-spacing": .14, "text-max-width": 7, "symbol-sort-key": ["coalesce", ["get", "rank"], 20] }),
       paint: { ...ink(M.place, M.halo, 1.5), "text-opacity": .9 } }),
     L("place-town", "symbol", "place", { minzoom: 7, filter: inCls("town", "village", "hamlet"), layout: txt(["interpolate", ["linear"], ["zoom"], 7, ["match", cls, "town", 11, 9.5], 14, ["match", cls, "town", 16, 13]], true, { "text-transform": "uppercase", "text-letter-spacing": .12, "text-max-width": 7, "symbol-sort-key": ["coalesce", ["get", "rank"], 20] }), paint: ink(M.place, M.halo, 1.5) }),
     L("place-city", "symbol", "place", { maxzoom: 14, filter: inCls("city"), layout: txt(["interpolate", ["linear"], ["zoom"], 4, 11, 12, 21], true, { "text-transform": "uppercase", "text-letter-spacing": .16, "symbol-sort-key": ["coalesce", ["get", "rank"], 20] }), paint: ink(M.place, M.halo, 1.8) }),
-    L("place-country", "symbol", "place", { maxzoom: 7, filter: inCls("country"), layout: txt(13, true, { "text-transform": "uppercase", "text-letter-spacing": .22, "text-max-width": 6 }), paint: ink("#c9cbd6", M.halo, 1.5) })
+    L("place-country", "symbol", "place", { maxzoom: 7, filter: inCls("country"), layout: txt(13, true, { "text-transform": "uppercase", "text-letter-spacing": .22, "text-max-width": 6 }), paint: ink("#fff", M.halo, 1.5) })
   ]
 };
 
@@ -143,9 +145,11 @@ const loadGL = () => glP ??= new Promise((ok, no) => {
 }).catch(e => { glP = null; throw e; });
 
 // ---------- маркерите (HTML; видът е в maps.css) ----------
-const badge = l => `<i class="gmk-d"><svg viewBox="-27 -27 54 54" aria-hidden="true"><g transform="translate(0 4) scale(.8)" stroke="${P}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id] || ""}</g></svg></i><b class="gmk-lbl">${l.name}</b>`;
-const blip = p => `<i class="gmk-d" style="background:${p.color}"><svg viewBox="0 0 64 64" aria-hidden="true">${p.body}</svg></i><b class="gmk-lbl">${p.name}</b>`;
-const drop = (dot, ring) => `${ring ? `<i class="gmk-ring"></i>` : ""}<svg class="gmk-t" viewBox="-19 -49 38 51" aria-hidden="true"><path d="M0 0 C0 0 -16 -19 -16 -30 A16 16 0 0 1 16 -30 C16 -19 0 0 0 0Z" fill="#ff4fa0" stroke="#1e1f2b" stroke-width="2.2"/><circle cy="-30" r="${dot ? 6.5 : 5}" fill="${dot ? "#fff" : "none"}" stroke="#fff" stroke-width="${dot ? 0 : 3}"/></svg>`;
+// Всички маркери са капки като в GTA VI (v7): цветен пълнеж, тъмен кант, бял символ в главата.
+const PIN = (fill, inner, ring) => `${ring ? `<i class="gmk-ring"></i>` : ""}<svg class="gmk-t" viewBox="-19 -49 38 51" aria-hidden="true"><path d="M0 0 C0 0 -16 -19 -16 -30 A16 16 0 0 1 16 -30 C16 -19 0 0 0 0Z" fill="${fill}" stroke="#1e2238" stroke-width="2.4"/>${inner}</svg>`;
+const badge = l => PIN("#9b7fe0", `<circle cy="-30" r="12.5" fill="#fff"/><g transform="translate(0 -28.5) scale(.42)" stroke="${P}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${LM[l.id] || ""}</g>`) + `<b class="gmk-lbl">${l.name}</b>`;
+const blip = p => PIN(p.color, `<g transform="translate(-11.5 -41.5) scale(.36)" style="color:#fff">${(p.body || "").replace('stroke-width="4.5"', 'stroke-width="6.5"')}</g>`) + `<b class="gmk-lbl">${p.name}</b>`;
+const drop = (dot, ring) => PIN("#ff4fa0", `<circle cy="-30" r="${dot ? 6.5 : 5}" fill="${dot ? "#fff" : "none"}" stroke="#fff" stroke-width="${dot ? 0 : 3}"/>`, ring);
 
 // Картите се пазят и се използват повторно: приложението пречертава екрана при всяко докосване,
 // а нова WebGL карта всеки път би примигвала. destroy() само освобождава картата.
@@ -191,8 +195,8 @@ export async function mountMap(el, k, opts = {}) {
       e.addEventListener("click", ev => { ev.stopPropagation(); if (dn && Math.hypot(ev.clientX - dn[0], ev.clientY - dn[1]) > 8) return; r.opts.onTap?.(hit); }); }
     r.marks.push(new maplibregl.Marker({ element: e, anchor }).setLngLat([lon, lat]).addTo(map));
   };
-  c.landmarks.forEach(l => mark(badge(l), l.lat, l.lon, "gmk-lm", { lm: l.id }, l.id === opts.sel));
-  (opts.places || []).forEach(p => mark(blip(p), p.lat, p.lon, "gmk-pl", { place: p.id }, p.id === opts.selPlace));
+  c.landmarks.forEach(l => mark(badge(l), l.lat, l.lon, "gmk-lm", { lm: l.id }, l.id === opts.sel, "bottom"));
+  (opts.places || []).forEach(p => mark(blip(p), p.lat, p.lon, "gmk-pl", { place: p.id }, p.id === opts.selPlace, "bottom"));
   (opts.pins || []).forEach(q => mark(drop(false, q.urgent), q.lat, q.lon, `gmk-pin${q.urgent ? " urgent" : ""}`, { pin: q.id }, q.id === opts.selPin, "bottom"));
   if (opts.pick) mark(drop(true), opts.pick.lat, opts.pick.lon, "gmk-pin gmk-pick", null, false, "bottom");
 

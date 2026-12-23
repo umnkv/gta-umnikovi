@@ -16,20 +16,23 @@ window.APP_CONFIG = {
     boss:  { name: "Анна",   title: "Шефката",        avatar: "assets/anna-avatar.webp",   hero: "assets/anna.webp" },
     agent: { name: "Радион", title: "Главният герой", avatar: "assets/radion-avatar.webp", hero: "assets/radion.webp" }
   },
-  pet:  { name: "Чери", breed: "той-пудел", image: "assets/art/cherry.webp" },
+  pet:  { name: "Чери", breed: "той-пудел", image: "assets/art/cherry-solo.webp" },
   baby: { name: "Бебето", dueDate: "2027-01-27", icon: "baby" },
 
   // ---------- Картинки ----------
   images: {
     keyart: "assets/keyart.webp",   // колажът от панели (интро, вход, тапет) – логото е отделно: assets/logo.webp
     duo:    "assets/duo.webp",      // Досие: двамата без фон
-    passed: "assets/art/duo.webp",  // „Мисията е изпълнена“
+    passed: "assets/art/passed.webp",   // „Мисията е изпълнена“ (собствен фон, v7)
+    babyBorn: "assets/art/baby-here.webp", // „Бебето е тук!“ и плочката Бебе след раждането (v7)
+    // Плочката „Карта“ показва картичката на града, избран в картата (v7: Радион – „живеем в Габрово“, и Бургас)
+    cityArt: { sofia: "assets/art/sofia-night.webp", burgas: "assets/art/burgas.webp", gabrovo: "assets/art/gabrovo.webp" },
     icon:   "assets/icon-512.png",
     // Панелите на началния екран (рисуван арт в стила на постера, Nano Banana 3, 23.12.2026)
     art: {
-      missions: "assets/art/missions.webp", map: "assets/art/map.webp", cherry: "assets/art/cherry.webp",
+      missions: "assets/art/missions.webp", map: "assets/art/map.webp", cherry: "assets/art/cherry-solo.webp",
       rewards: "assets/art/store.webp", baby: "assets/art/baby.webp", profile: "assets/art/duo.webp",
-      story: "assets/art/sofia.webp", chat: "assets/art/night.webp"
+      story: "assets/art/sofia.webp", chat: "assets/art/sofia-night.webp"
     }
   },
 
@@ -57,6 +60,7 @@ window.APP_CONFIG = {
     passedTitle: "МИСИЯТА Е ИЗПЪЛНЕНА",
     passedSub: "ТОЧКИ ЛЮБОВ",
     failedTitle: "МИСИЯТА Е ВЪРНАТА",
+    bornTitle: "БЕБЕТО Е ТУК!",
     emptyBoss: "Няма активни мисии. Време е да дадеш задача.",
     emptyAgent: "Няма мисии. Наслаждавай се, докато трае."
   },
@@ -132,6 +136,18 @@ window.APP_CONFIG = {
         { title: "Филмова вечер: тя избира", stars: 2, category: "romance" },
         { title: "СПА вечер вкъщи", stars: 4, category: "romance" }
       ]
+    },
+    {
+      // Отключва се, когато Анна отбележи „Бебето се роди!“ (after: "born"); картината е над главата.
+      id: "new-member", title: "Глава 3: Новият член на бандата", icon: "baby", after: "born", art: "assets/art/chapter3.webp",
+      steps: [
+        { title: "Нощно хранене: твоята смяна", stars: 3, category: "baby" },
+        { title: "Смяна на пелена (без мрънкане)", stars: 2, category: "baby" },
+        { title: "Приспиване с песен", stars: 3, category: "baby" },
+        { title: "Първа разходка с количката и Чери", stars: 3, category: "pet" },
+        { title: "Закуска за мама, докато бебето спи", stars: 3, category: "food" },
+        { title: "Първа семейна снимка", stars: 2, category: "romance" }
+      ]
     }
   ],
 
@@ -140,6 +156,23 @@ window.APP_CONFIG = {
     title: "ЗАПОЧНА СЕ!",
     checklist: ["Вземи чантата за болницата", "Документите и личните карти", "Телефон + зарядно", "Чери при някого", "Ключовете за колата", "Тръгвай. Спокойно. Карай внимателно."],
     smsText: "🚨 ЗАПОЧНА СЕ! Прибирай се веднага! ❤️"
+  },
+
+  // ---------- Издирване (звездите горе вдясно) ----------
+  // Само Шефката вдига звезди и пише откупа (предложенията са само попълнени).
+  // Откупът сваля всички звезди. Докато има звезди, Ann Store не продава.
+  wanted: {
+    levels: [
+      { ransom: "Цвете" },
+      { ransom: "Букет" },
+      { ransom: "Романтична вечеря" },
+      { ransom: "Почивка" },
+      { ransom: "", title: "РАБОТАТА НЕ Е НА ДОБРЕ!!!" }
+    ],
+    ideas: ["Шоколад", "Цвете", "Букет", "Масаж", "Романтична вечеря", "Почивка"],
+    title: "ИЗДИРВАН",
+    clearedTitle: "ИЗДИРВАНЕТО ПРИКЛЮЧИ",
+    storeLocked: "Не обслужваме издирвани. Първо откупа."
   },
 
   // ---------- Рангове ----------

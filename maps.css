@@ -3,10 +3,10 @@
    мини-картата на GTA VI. Зарежда се след styles.css и надписва
    старите правила за картата там (.map-stage, .map-wrap, .map-attr).
    ===================================================================== */
-.map-stage, .mx-stage.map-stage, .map-wrap, .view.mapmode { background: #3b4052; }
+.map-stage, .mx-stage.map-stage, .map-wrap, .view.mapmode { background: #e3e7ef; }
 .map-stage { touch-action: none; }
-.map-loading { color: #f3eef8; text-align: center; padding: 0 20px; }
-.gmap, .gmap.maplibregl-map { position: absolute; inset: 0; width: 100%; height: 100%; background: #3b4052; font-family: Inter, system-ui, sans-serif; }
+.map-loading { color: #2a2f45; text-align: center; padding: 0 20px; }
+.gmap, .gmap.maplibregl-map { position: absolute; inset: 0; width: 100%; height: 100%; background: #e3e7ef; font-family: Inter, system-ui, sans-serif; }
 .gmap .maplibregl-canvas { outline: none; }
 .gmap .maplibregl-canvas-container.maplibregl-interactive { cursor: grab; }
 .gmap .maplibregl-canvas-container.maplibregl-interactive:active { cursor: grabbing; }
@@ -33,11 +33,13 @@
 .gmk-pl .gmk-d svg { padding: 14%; box-sizing: border-box; color: #fff; filter: grayscale(1) brightness(2.3) contrast(1.15); }
 .gmk-pl .gmk-d svg g { filter: none; }
 .gmk.sel .gmk-d { border-color: #fff; box-shadow: 0 0 0 2px #ff4fa0, 0 0 14px rgba(255,79,160,.75), 0 2px 6px rgba(15,16,24,.6); }
-.gmk-t { display: block; width: calc(27px * var(--s) * var(--k)); height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(15,16,24,.5)); transition: width .18s; }
-.gmk.sel .gmk-t { filter: drop-shadow(0 0 7px rgba(255,79,160,.9)); }
+.gmk-t { display: block; width: calc(46px * var(--s) * var(--k)); height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(15,16,24,.5)); transition: width .18s; }
+.gmk.sel .gmk-t { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 2px 3px rgba(15,16,24,.5)); }
+/* капките са с върха в точката; целта за пръста е около главата */
+.gmk-lm::after, .gmk-pl::after, .gmk-pin::after { top: 38%; }
 .gmk-pick .gmk-t { animation: gmkDrop .4s cubic-bezier(.3,1.5,.5,1) both; transform-origin: 50% 100%; }
 @keyframes gmkDrop { from { transform: translateY(-14px) scale(.7); opacity: 0; } }
-.gmk-ring { position: absolute; left: 50%; top: 39%; width: calc(26px * var(--s) * var(--k)); height: calc(26px * var(--s) * var(--k)); margin: calc(-13px * var(--s) * var(--k)) 0 0 calc(-13px * var(--s) * var(--k));
+.gmk-ring { position: absolute; left: 50%; top: 39%; width: calc(42px * var(--s) * var(--k)); height: calc(42px * var(--s) * var(--k)); margin: calc(-21px * var(--s) * var(--k)) 0 0 calc(-21px * var(--s) * var(--k));
   border-radius: 50%; border: 2.5px solid #ff3b3b; box-sizing: border-box; pointer-events: none; animation: gmkPulse 1.3s ease-out infinite; }
 @keyframes gmkPulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
 

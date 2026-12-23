@@ -15,16 +15,21 @@ document.title = C.appName;
 let store, role = null, data = { quests: [], rewards: [], redemptions: [], messages: [], meta: {} };
 let view = null, missionSeg = "active", firstLoad = true;
 const seen = new Set(JSON.parse(localStorage.getItem("umnikovi-seen") || "[]"));
-const markSeen = k => { seen.add(k); localStorage.setItem("umnikovi-seen", JSON.stringify([...seen].slice(-800))); };
+const markSeen = k => { seen.add(k); localStorage.setItem("umnikovi-seen", JSON.stringify([...seen].slice(-4000))); };
 
 // Настройки на този телефон (Настройки → пазят се само тук).
 const PREFS_KEY = "umnikovi-prefs";
-const prefs = { sound: true, vibe: true, labels: true, text: 0, intro: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
+const prefs = { sound: true, vibe: true, labels: true, text: 0, intro: true, theme: "leonida", ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
+// Палитрите (v7, Радион 23.12: три, всички отключени; изборът е за този телефон). Цветовете са в styles.css → body[data-theme].
+const THEMES = [["leonida", "Леонида", "#0d0c1a"], ["zalez", "Залез", "#231533"], ["nosht", "Нощ в София", "#08080c"]];
 const savePrefs = () => { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); applyPrefs(); };
 function applyPrefs() {
   document.body.classList.toggle("fs-1", prefs.text === 1);
   document.body.classList.toggle("fs-2", prefs.text === 2);
   document.body.classList.toggle("no-labels", !prefs.labels);
+  const th = THEMES.find(t => t[0] === prefs.theme) || THEMES[0];
+  document.body.dataset.theme = th[0];
+  document.querySelector("meta[name=theme-color]")?.setAttribute("content", th[2]);
 }
 
 // Валутата: точки любов (вместо „респект“).
@@ -54,6 +59,7 @@ const sfx = {
   passed: () => { [[262, 0], [330, .12], [392, .24], [523, .36]].forEach(([f, t]) => tone(f, t, .5)); tone(131, .36, 1.4, "square", .08); tone(659, .5, 1.2, "triangle", .1); tone(784, .5, 1.2, "triangle", .08); },
   fail:   () => [[392, 0], [330, .18], [262, .36]].forEach(([f, t]) => tone(f, t, .4, "square", .1)),
   urgent: () => [0, .25, .5].forEach(t => { tone(988, t, .18, "square", .12); tone(740, t + .12, .12, "square", .1); }),
+  siren:  () => [0, .3, .6, .9].forEach(t => { tone(740, t, .15, "sawtooth", .07); tone(988, t + .15, .15, "sawtooth", .07); }),
   alarm:  () => [0, .5, 1, 1.5].forEach(t => { tone(1046, t, .25, "square", .16); tone(784, t + .25, .25, "square", .16); })
 };
 const buzz = p => prefs.vibe && navigator.vibrate?.(p);
@@ -207,45 +213,70 @@ function enterMain() {
   $("#backBtn").onclick = () => { sfx.tap(); closeView(); };
   unsub?.();
   if (!enterMain._wired) { wireSwipe(); enterMain._wired = true; }
-  unsub = store.subscribe(d => { data = d; react(); render(); });
-  setInterval(tick, 1000);
+  enterAt = Date.now(); freshDevice = seen.size === 0;
+  unsub = store.subscribe(d => { data = d; react(); render(); checkUnlocks(); });
+  clearInterval(enterMain._tick); enterMain._tick = setInterval(tick, 1000);
 }
 
 // =====================================================================
 // Реакции на промени (от другия телефон)
 // =====================================================================
+// Прозорецът след влизане: събитията от него са станали, докато приложението е било затворено.
+// Не звънят едно по едно, а влизат в „Докато те нямаше“ (v7). Нов телефон без история: само се маркират.
+const AWAY_MS = 4000;
+let enterAt = 0, freshDevice = false, missedBuf = [], passedBuf = [], recapT = 0;
+const inAway = () => Date.now() - enterAt < AWAY_MS;
 function react() {
-  if (firstLoad) {
-    firstLoad = false;
+  const away = inAway();
+  if (away && freshDevice) {
     data.quests.forEach(q => { markSeen(q.id + q.status); if (q.offer) markSeen(q.id + "o" + q.offer.v + q.offerState); });
     data.redemptions.forEach(r => markSeen("r" + r.id + r.status));
     data.messages.forEach(m => markSeen("m" + m.id));
-  }
-  for (const q of data.quests) {
-    if (q.offer) {
-      const ok = q.id + "o" + q.offer.v + q.offerState;
-      if (!seen.has(ok)) {
-        markSeen(ok);
-        if (q.offerState === "open" && q.offer.v > 1 && q.offer.by !== role) { sfx.ping(); buzz(60); toast(`Контраоферта от ${roleName(q.offer.by)}: ${dealTxt(q.offer)}`, "offer"); }
-        if (q.offerState === "accepted" && q.terms?.acceptedBy && q.terms.acceptedBy !== role) { sfx.ping(); toast(`${roleName(q.terms.acceptedBy)} прие: ${dealTxt(q.terms)}`, "check"); }
+    if (data.meta.babyBorn) markSeen("baby-born");
+    const w0 = data.meta.wanted; if (w0?.at) markSeen("w" + w0.at); if (w0?.clearedAt) markSeen("wc" + w0.clearedAt); if (w0?.paidAt) markSeen("wp" + w0.paidAt);
+  } else {
+    const recent = t => !away || (t || 0) > Date.now() - 7 * DAY;
+    // fire: на живо – звук и известие; в прозореца – в списъка „Докато те нямаше“
+    const fire = (txt, ic, live, when) => { if (!recent(when)) return; if (away) missedBuf.push({ txt, ic }); else live(); };
+    let msgs = 0;
+    for (const q of data.quests) {
+      if (q.offer) {
+        const ok = q.id + "o" + q.offer.v + q.offerState;
+        if (!seen.has(ok)) {
+          markSeen(ok);
+          if (q.offerState === "open" && q.offer.v > 1 && q.offer.by !== role) fire(`Контраоферта от ${roleName(q.offer.by)}: ${dealTxt(q.offer)}`, "offer", () => { sfx.ping(); buzz(60); toast(`Контраоферта от ${roleName(q.offer.by)}: ${dealTxt(q.offer)}`, "offer"); }, q.offer.at);
+          if (q.offerState === "accepted" && q.terms?.acceptedBy && q.terms.acceptedBy !== role) fire(`${roleName(q.terms.acceptedBy)} прие: ${dealTxt(q.terms)}`, "check", () => { sfx.ping(); toast(`${roleName(q.terms.acceptedBy)} прие: ${dealTxt(q.terms)}`, "check"); }, q.terms.at);
+        }
       }
+      const key = q.id + q.status; if (seen.has(key)) continue; markSeen(key);
+      if (role === "agent" && q.status === "new") fire(`${q.urgent ? "СПЕШНО" : "Нова мисия"}: ${q.title}`, q.urgent ? "siren" : "missions", () => { q.urgent ? (sfx.urgent(), buzz([200, 100, 200, 100, 400])) : sfx.ping(); toast(`${q.urgent ? "СПЕШНО" : "Нова мисия"}: ${q.title}`, q.urgent ? "siren" : "missions"); }, q.createdAt);
+      if (role === "agent" && q.status === "passed") { if (!away) showPassed(q); else if (recent(q.passedAt)) { passedBuf.push(q); missedBuf.push({ txt: `Изпълнена: ${q.title}${q.points ? ` · +${LP(q.points)}` : ""}`, ic: CUR.icon }); } }
+      if (role === "agent" && q.status === "accepted" && q.returnNote) fire(`Върната: ${q.title} – „${q.returnNote}“`, "close", () => showFail(q), q.acceptedAt || q.doneAt);
+      if (role === "boss" && q.status === "accepted" && q.terms?.acceptedBy !== "boss") fire(`${roleName("agent")} прие: ${q.title}`, "check", () => { sfx.ping(); toast(`${roleName("agent")} прие: ${q.title}`, "check"); }, q.acceptedAt);
+      if (role === "boss" && q.status === "review") fire(`Чака одобрение: ${q.title}`, "star", () => { sfx.ping(); toast(`Чака одобрение: ${q.title}`, "star"); }, q.doneAt);
     }
-    const key = q.id + q.status; if (seen.has(key)) continue; markSeen(key);
-    if (role === "agent" && q.status === "new") { q.urgent ? (sfx.urgent(), buzz([200, 100, 200, 100, 400])) : sfx.ping(); toast(`${q.urgent ? "СПЕШНО" : "Нова мисия"}: ${q.title}`, q.urgent ? "siren" : "missions"); }
-    if (role === "agent" && q.status === "passed") showPassed(q);
-    if (role === "agent" && q.status === "accepted" && q.returnNote) showFail(q);
-    if (role === "boss" && q.status === "accepted" && q.terms?.acceptedBy !== "boss") { sfx.ping(); toast(`${roleName("agent")} прие: ${q.title}`, "check"); }
-    if (role === "boss" && q.status === "review") { sfx.ping(); toast(`Чака одобрение: ${q.title}`, "star"); }
-  }
-  for (const r of data.redemptions) {
-    const key = "r" + r.id + r.status; if (seen.has(key)) continue; markSeen(key);
-    if (role === "boss" && r.status === "pending" && r.source !== "mission") { sfx.ping(); toast(`${roleName("agent")} купи ваучер: ${r.title}`, "voucher"); }
-    if (role === "boss" && r.status === "requested") { sfx.ping(); buzz(80); toast(`${roleName("agent")} използва ваучер: ${r.title}`, "voucher"); }
-    if (role === "agent" && r.status === "done") { sfx.ping(); toast(`Ваучерът е изпълнен: ${r.title}`, "voucher"); }
-  }
-  for (const m of data.messages) {
-    const key = "m" + m.id; if (seen.has(key)) continue; markSeen(key);
-    if (m.from !== role && view !== "chat") { sfx.ping(); toast(`${roleName(m.from)}: ${m.text}`, m.type === "meet" ? "meet" : "chat"); }
+    for (const r of data.redemptions) {
+      const key = "r" + r.id + r.status; if (seen.has(key)) continue; markSeen(key);
+      if (role === "boss" && r.status === "pending" && r.source !== "mission") fire(`${roleName("agent")} купи ваучер: ${r.title}`, "voucher", () => { sfx.ping(); toast(`${roleName("agent")} купи ваучер: ${r.title}`, "voucher"); }, r.at);
+      if (role === "boss" && r.status === "requested") fire(`${roleName("agent")} използва ваучер: ${r.title}`, "voucher", () => { sfx.ping(); buzz(80); toast(`${roleName("agent")} използва ваучер: ${r.title}`, "voucher"); }, r.requestedAt);
+      if (role === "agent" && r.status === "done") fire(`Ваучерът е изпълнен: ${r.title}`, "voucher", () => { sfx.ping(); toast(`Ваучерът е изпълнен: ${r.title}`, "voucher"); }, r.doneAt);
+    }
+    for (const m of data.messages) {
+      const key = "m" + m.id; if (seen.has(key)) continue; markSeen(key);
+      if (m.from === role || view === "chat") continue;
+      if (away) { if (recent(m.at)) msgs++; } else { sfx.ping(); toast(`${roleName(m.from)}: ${m.text}`, m.type === "meet" ? "meet" : "chat"); }
+    }
+    if (msgs) missedBuf.push({ txt: `${msgs} ${msgs === 1 ? "ново съобщение" : "нови съобщения"} от ${roleName(role === "boss" ? "agent" : "boss")}`, ic: "chat", app: "chat" });
+    // Издирване: Агентът вижда нова звезда / край; Шефката – че той казва „Платих откупа“.
+    const w = wantedState();
+    if (w.at && !seen.has("w" + w.at)) { markSeen("w" + w.at);
+      if (role === "agent" && w.level) fire(`${w.title} ${starTxt(w.level)} · откуп: ${w.ransom || "–"}`, "siren", showWanted, w.at); }
+    if (w.clearedAt && !seen.has("wc" + w.clearedAt)) { markSeen("wc" + w.clearedAt);
+      if (role === "agent" && !w.level) fire(`${C.wanted.clearedTitle}`, "check", showWantedCleared, w.clearedAt); }
+    if (w.paidAt && !seen.has("wp" + w.paidAt)) { markSeen("wp" + w.paidAt);
+      if (role === "boss" && w.paid && w.level) fire(`${roleName("agent")} казва, че е платил откупа: ${w.ransom}`, "check", () => { sfx.ping(); buzz(80); toast(`${roleName("agent")} казва, че е платил откупа: ${w.ransom}`, "check"); }, w.paidAt); }
+    if (data.meta.babyBorn && !seen.has("baby-born")) { markSeen("baby-born"); away ? setTimeout(showBorn, AWAY_MS) : showBorn(); }
+    if (away && (missedBuf.length || passedBuf.length)) { clearTimeout(recapT); recapT = setTimeout(flushRecap, 900); }
   }
   const em = data.meta.emergency;
   if (em?.active) showAlarm(); else $("#alarm").classList.add("hidden");
@@ -253,6 +284,44 @@ function react() {
   const open = badgeFor("missions") + unreadCount();
   document.title = open ? `(${open}) ${C.appName}` : C.appName;
   if ("setAppBadge" in navigator) open ? navigator.setAppBadge(open).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {});
+}
+
+// „Докато те нямаше“: първо „Мисията е изпълнена“ за последната одобрена, после списъкът.
+function flushRecap() {
+  const list = missedBuf.splice(0), passed = passedBuf.splice(0);
+  const showList = () => { if (!list.length) return; sfx.ping(); modal(`<h3>ДОКАТО ТЕ НЯМАШЕ</h3>
+    <div class="recap">${list.map(x => `<div class="recap-row">${I(x.ic)}<span>${esc(x.txt)}</span></div>`).join("")}</div>
+    <div class="row"><button class="btn" id="rcClose">Добре</button><button class="btn primary" id="rcGo">${list.some(x => x.app === "chat") && list.length === 1 ? "Към съобщенията" : "Към мисиите"}</button></div>`, m => {
+      m.querySelector("#rcClose").onclick = closeModal;
+      m.querySelector("#rcGo").onclick = () => { closeModal(); openView(list.length === 1 && list[0].app === "chat" ? "chat" : "missions"); };
+    }); };
+  if (passed.length) { passed.sort((a, b) => (b.passedAt || 0) - (a.passedAt || 0)); showPassed(passed[0], { more: passed.length - 1, onClose: list.length > 1 ? showList : null }); }
+  else showList();
+}
+
+// Трофеи и ранг: момент при отключване (v7). Помни се на този телефон; първия път само се записва.
+const UNL_KEY = "umnikovi-unlocked";
+let unlockQ = [], unlockBusy = false;
+function checkUnlocks() {
+  if (inAway()) { clearTimeout(checkUnlocks._t); checkUnlocks._t = setTimeout(checkUnlocks, AWAY_MS + 600); return; }
+  const got = gotAchievements().map(a => a.id), rank = rankOf(earned()).r.name;
+  const prev = JSON.parse(localStorage.getItem(UNL_KEY) || "null");
+  localStorage.setItem(UNL_KEY, JSON.stringify({ a: got, rank }));
+  if (!prev) return;
+  got.filter(id => !prev.a.includes(id)).forEach(id => { const a = C.achievements.find(x => x.id === id); unlockQ.push({ lbl: "Трофей отключен", title: a.title, sub: a.desc, ic: a.icon }); });
+  if (rank !== prev.rank && C.ranks.findIndex(x => x.name === rank) > C.ranks.findIndex(x => x.name === prev.rank)) unlockQ.push({ lbl: `Нов ранг за ${roleName("agent")}`, title: rank, sub: "", ic: "star" });
+  playUnlocks();
+}
+function playUnlocks() {
+  if (unlockBusy || !unlockQ.length) return;
+  if (!$("#passed").classList.contains("hidden") || !$("#cine").classList.contains("hidden")) { setTimeout(playUnlocks, 1200); return; }
+  unlockBusy = true; const u = unlockQ.shift();
+  let el = $("#unlock"); if (!el) { el = document.createElement("div"); el.id = "unlock"; el.className = "unlock hidden"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="u-ic">${icon(u.ic)}</div><div class="u-txt"><div class="u-lbl">${esc(u.lbl)}</div><div class="u-title">${esc(u.title)}</div>${u.sub ? `<div class="u-sub">${esc(u.sub)}</div>` : ""}</div>`;
+  el.classList.remove("hidden"); el.style.animation = "none"; el.offsetHeight; el.style.animation = "";
+  sfx.ping(); buzz([40, 30, 80]);
+  const done = () => { el.classList.add("hidden"); unlockBusy = false; setTimeout(playUnlocks, 300); };
+  el.onclick = done; setTimeout(() => { if (!el.classList.contains("hidden")) done(); }, 3600);
 }
 
 const lastRead = () => +localStorage.getItem("umnikovi-chat-read") || 0;
@@ -290,6 +359,10 @@ const APPS = [
   { id: "hero-agent", name: C.roles.agent.name, img: C.roles.agent.avatar, quick: 1 },
   { id: "settings", name: "Настройки", icon: "settings", quick: "vi2" }
 ];
+// Картината на плочката: Карта = картичката на избрания град, Бебе = „Бебето е тук“ след раждането (v7).
+const tileArt = id => id === "map" ? (C.images.cityArt?.[mapCity] || ART().map) : id === "baby" && data.meta.babyBorn ? (C.images.babyBorn || ART().baby) : ART()[id];
+// Глава с after: "born" се отключва, когато бебето се роди.
+const chLocked = ch => ch.after === "born" && !data.meta.babyBorn;
 // Горната лента с раздели (плъзгане наляво/надясно сменя раздела).
 const TABS = [["map", "Карта"], ["missions", "Мисии"], ["story", "История"], ["rewards", C.shopName || "Ann Store"], ["profile", "Досие"], ["settings", "Настройки"]];
 
@@ -310,17 +383,17 @@ function tileSub(id) {
     case "missions": return role === "boss" ? `${active.length} активни · ${data.quests.filter(q => q.status === "review").length} за одобрение` : active.length ? `${active.length} ${active.length === 1 ? "активна" : "активни"}` : "Свободен си";
     case "map": return cityKeys().map(k => CITIES[k].name).join(" · ");
     case "cherry": return cherryState().say;
-    case "rewards": return `${balance().toLocaleString("bg-BG")} ♥ за харчене`;
+    case "rewards": return wantedState().level ? "Заключен · издирван" : `${balance().toLocaleString("bg-BG")} ♥ за харчене`;
     case "baby": return b.born ? `${C.baby.name} е тук!` : b.days > 0 ? `${b.days} дни · ${b.week}-а седмица` : "Всеки момент!";
     case "profile": return `${roleName("boss")} & ${roleName("agent")}`;
-    case "story": { const ch = C.chapters.find(c => chapterState(c).some(s => s.status !== "done")) || C.chapters[0]; return ch ? ch.title : ""; }
+    case "story": { const ch = C.chapters.find(c => !chLocked(c) && chapterState(c).some(s => s.status !== "done")) || C.chapters[0]; return ch ? ch.title : ""; }
     case "chat": { const n = unreadCount(), last = data.messages[data.messages.length - 1]; return n ? `${n} ново` : last ? `${roleName(last.from)}: ${last.text || ""}` : "Пиши на другия телефон"; }
   }
   return "";
 }
 
-// „Звездите за издирване“ = мисиите, които чакат (до 6, като в играта)
-const STAR = (on, c) => `<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z" fill="${on ? c : "rgba(14,9,20,.55)"}" stroke="${on ? "#fff" : "rgba(255,255,255,.35)"}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+// „Звездите за издирване“ (v7): само Шефката ги вдига; откупът ги сваля всички.
+const STAR = (on, c) => `<svg viewBox="0 0 24 24"${on ? ' class="lit"' : ""}><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z" fill="${on ? c : "rgba(14,9,20,.55)"}" stroke="${on ? "#fff" : "rgba(255,255,255,.35)"}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 
 function renderHome() {
   const me = C.roles[role], e = earned(), { r, next } = rankOf(e), m = mood(), b = babyState();
@@ -330,8 +403,17 @@ function renderHome() {
   $("#sbPoints").textContent = balance().toLocaleString("bg-BG");
   $("#sbStar").innerHTML = I(CUR.icon);
   $("#sbLabel").textContent = CUR.name;
-  const wanted = badgeFor("missions"), urgentOn = data.quests.some(q => q.urgent && ["new", "accepted"].includes(q.status));
-  $("#sbStars").innerHTML = Array.from({ length: 6 }, (_, i) => STAR(i < Math.min(6, wanted), urgentOn ? "#ff4a5e" : "#fff")).join("");
+  const w = wantedState(), sb = $("#sbStars");
+  sb.innerHTML = Array.from({ length: 5 }, (_, i) => STAR(i < w.level, "#fff")).join("");
+  sb.classList.toggle("on", w.level > 0);
+  sb.onclick = () => { sfx.tap(); openWanted(); };
+  const wb = $("#wantedBar");
+  wb.classList.toggle("hidden", !w.level);
+  if (w.level) {
+    wb.innerHTML = `<span class="wb-stars">${"★".repeat(w.level)}</span><span class="wb-txt"><b>${esc(w.title)}</b><small>${w.paid ? (role === "boss" ? `${esc(roleName("agent"))} казва, че е платил откупа` : `Чака ${esc(roleName("boss"))} да приеме откупа`) : `Откуп: ${esc(w.ransom || "чака " + roleName("boss"))}`}</small></span>`;
+    wb.classList.toggle("paid", !!w.paid);
+    wb.onclick = () => { sfx.tap(); openWanted(); };
+  }
   // Лентите: настроение (розово) и до бебето / до следващия ранг (виолетово)
   const moodPct = Math.round(Math.min(1, m.mult / 1.5) * 100);
   const second = b.born ? { ic: "star", pct: next ? Math.round((e - r.min) / (next.min - r.min) * 100) : 100 } : { ic: "baby", pct: Math.round(Math.min(40, b.week) / 40 * 100) };
@@ -350,8 +432,8 @@ function renderHome() {
   $("#wNext").onclick = () => openView("missions");
 
   // къде са лицата във всяка картина (вертикално), за да не се режат главите в плочката
-  const ART_POS = { missions: "28%", map: "50%", cherry: "36%", rewards: "15%", baby: "38%", profile: "6%", story: "42%", chat: "14%" };
-  const tile = a => { const n = badgeFor(a.id), art = ART()[a.id]; return `<button class="tile ${a.size || ""}" data-app="${a.id}" style="background-image:url('${art}');background-position:center ${ART_POS[a.id] || "40%"}"><span class="t-txt"><span class="t-name">${esc(a.name)}</span><span class="t-sub">${esc(tileSub(a.id))}</span></span>${n ? `<span class="badge">${n}</span>` : ""}</button>`; };
+  const ART_POS = { missions: "28%", map: "55%", cherry: "30%", rewards: "15%", baby: b.born ? "30%" : "38%", profile: "6%", story: "42%", chat: "55%" };
+  const tile = a => { const n = badgeFor(a.id), art = tileArt(a.id); return `<button class="tile ${a.size || ""}" data-app="${a.id}" style="background-image:url('${art}');background-position:center ${ART_POS[a.id] || "40%"}"><span class="t-txt"><span class="t-name">${esc(a.name)}</span><span class="t-sub">${esc(tileSub(a.id))}</span></span>${n ? `<span class="badge">${n}</span>` : ""}</button>`; };
   const quick = a => { const n = badgeFor(a.id); return `<button class="qt ${typeof a.quick === "string" ? a.quick : ""}" data-app="${a.id}">${a.img ? `<img src="${a.img}" alt="">` : `<span class="qt-ic">${icon(a.icon)}</span>`}<span class="qt-name">${esc(a.name)}</span>${n ? `<span class="badge">${n}</span>` : ""}</button>`; };
   $("#appGrid").innerHTML = APPS.filter(a => !a.quick).map(tile).join("");
   $("#quickGrid").innerHTML = APPS.filter(a => a.quick).map(quick).join("");
@@ -359,6 +441,12 @@ function renderHome() {
 
   const panic = $("#panicBtn");
   panic.classList.toggle("hidden", role !== "boss" || b.born);
+  // Предупреждения, без които „Започна се!“ може да не стигне до него (v7)
+  const warn = $("#emWarn");
+  const wTxt = b.born ? "" : role === "boss" && !localStorage.getItem("umnikovi-agent-phone") ? `Въведи телефона на ${roleName("agent")} в Настройки, иначе SMS-ът при „${C.emergency.title}“ няма да тръгне.`
+    : role === "agent" && !prefs.sound ? `Звукът е изключен: тревогата „${C.emergency.title}“ няма да се чуе.` : "";
+  warn.classList.toggle("hidden", !wTxt); warn.innerHTML = wTxt ? I("siren") + `<span>${esc(wTxt)}</span>` : "";
+  warn.onclick = () => { setSel = role === "boss" ? "phone" : "sound"; openView("settings"); };
   if (role === "boss" && !panic._wired) { wirePanic(panic); panic._wired = true; }
 }
 
@@ -426,15 +514,26 @@ function closeView() {
   setTimeout(() => { if (!view) { v.classList.add("hidden"); v.classList.remove("leave"); } }, 300);
 }
 function setAction(fn) { const b = $("#viewAction"); b.innerHTML = icon("plus"); b.classList.toggle("hidden", !fn); b.onclick = fn ? () => { sfx.tap(); fn(); } : null; }
+// При прерисуване на същия екран написаното в полетата и курсорът се пазят (v7: чатът губеше текста,
+// когато другият телефон промени нещо).
 function renderView() {
   if (!view) return;
-  const body = $("#viewBody"), keep = body.scrollTop;
+  const body = $("#viewBody"), keep = body.scrollTop, same = body.dataset.v === view;
+  const vals = same ? [...body.querySelectorAll("input[id], textarea[id]")].filter(e => e.type !== "file").map(e => [e.id, e.value]) : [];
+  const act = same && body.contains(document.activeElement) ? document.activeElement : null;
+  let sel = null; try { sel = act && act.id ? [act.id, act.selectionStart, act.selectionEnd] : null; } catch {}
   setAction(null);
   VIEWS[view]?.(body);
+  body.dataset.v = view;
+  for (const [id, v] of vals) { const e = body.querySelector("#" + CSS.escape(id)); if (e && v && !e.value) e.value = v; }
+  if (sel) { const e = body.querySelector("#" + CSS.escape(sel[0])); if (e) { e.focus({ preventScroll: true }); try { e.setSelectionRange(sel[1], sel[2]); } catch {} } }
   if (view !== "chat") body.scrollTop = keep;
   $("#view").classList.remove("enter");
 }
-function render() { renderHome(); renderView(); }
+// Картата се зарежда наново само ако се е сменило нещо, което се вижда на нея.
+let lastMapSig = "";
+const mapSig = () => JSON.stringify([role, mapCity, mapSel, mapSheetOpen, data.quests.filter(q => ["new", "accepted"].includes(q.status)).map(q => [q.id, q.title, q.city, q.pin, q.urgent, q.location, q.landmark]), data.places]);
+function render() { renderHome(); if (view === "map" && mapSig() === lastMapSig) return; renderView(); }
 
 // ---------- Мисии ----------
 function dealBlock(q) {
@@ -546,7 +645,7 @@ function approveMission(q) {
     const r = await approveTx(store, q.id, calc, mood().id);
     if (!r.ok) return toast("Мисията вече е одобрена.", "check");
     markSeen(q.id + "passed");
-    sfx.passed(); toast(`Одобрено: ${[r.pts ? "+" + LP(r.pts) : "", r.voucher ? `ваучер „${r.voucher}“` : ""].filter(Boolean).join(" + ")}`, CUR.icon);
+    showPassed({ ...q, points: r.pts, voucherId: r.voucher ? "mv-" + q.id : "", terms: q.terms || (r.voucher ? { type: r.pts ? "both" : "voucher", voucher: r.voucher } : null) }, { boss: true });
   });
 }
 
@@ -609,7 +708,9 @@ function openOfferForm(q) {
 VIEWS.story = body => {
   body.innerHTML = C.chapters.map(ch => {
     const st = chapterState(ch), done = st.filter(s => s.status === "done").length;
-    return `<div class="section-title">${I(ch.icon)} ${esc(ch.title)}</div>
+    if (chLocked(ch)) return `<div class="section-title">${I(ch.icon)} ${esc(ch.title)}</div>
+      <div class="ch-art locked" style="background-image:url('${ch.art || ""}')"><span>${I("baby")} Отключва се, когато бебето се роди</span></div>`;
+    return `<div class="section-title">${I(ch.icon)} ${esc(ch.title)}</div>${ch.art ? `<div class="ch-art" style="background-image:url('${ch.art}')"></div>` : ""}
       <div class="card"><div class="m-meta" style="margin:0 0 6px"><span class="chip">${done} / ${st.length}</span></div><div class="bar"><div style="width:${done / st.length * 100}%"></div></div></div>
       ${st.map(s => `<div class="row-item ${s.status === "done" ? "done" : ""}">
         <div class="ri-icon">${icon(s.status === "done" ? "check" : s.status === "active" ? "hourglass" : cat(s.category).icon)}</div>
@@ -628,11 +729,11 @@ VIEWS.story = body => {
 // pending = активен у Радион → „Използвай“ → requested → Анна: „Изпълнено“ → done.
 VIEWS.rewards = body => {
   if (role === "boss") setAction(openRewardForm);
-  const bal = balance();
+  const bal = balance(), wl = wantedState().level, locked = role === "agent" && wl > 0;
   const items = [...data.rewards].sort((a, b) => a.cost - b.cost).map(r => `
     <div class="row-item"><div class="ri-icon">${icon(r.icon || "gift")}</div>
       <div class="ri-body"><div class="ri-title">${esc(r.title)}</div><div class="cost">${I(CUR.icon)} ${r.cost.toLocaleString("bg-BG")}</div></div>
-      ${role === "agent" ? `<button class="btn small ${bal >= r.cost ? "primary" : ""}" data-buy="${r.id}" ${bal >= r.cost ? "" : "disabled"}>Купи</button>` : `<button class="btn small" data-delr="${r.id}" aria-label="Махни" style="width:44px;padding:8px">${icon("close")}</button>`}
+      ${role === "agent" ? `<button class="btn small ${bal >= r.cost && !locked ? "primary" : ""}" data-buy="${r.id}" ${bal >= r.cost && !locked ? "" : "disabled"}>${locked ? "Заключено" : "Купи"}</button>` : `<button class="btn small" data-delr="${r.id}" aria-label="Махни" style="width:44px;padding:8px">${icon("close")}</button>`}
     </div>`).join("");
   const qTitle = id => data.quests.find(q => q.id === id)?.title || "";
   const vSub = r => r.source === "mission" ? `от мисия${qTitle(r.questId) ? ` „${esc(qTitle(r.questId))}“` : ""}` : `купен за ${LP(r.cost)}`;
@@ -646,10 +747,13 @@ VIEWS.rewards = body => {
   body.innerHTML = `<div class="card balance">${icon(CUR.icon)}<div><div class="stat-lbl">Налични ${esc(CUR.name)}</div><div class="stat-num">${bal.toLocaleString("bg-BG")}</div></div></div>` +
     `<div class="section-title">${I("voucher")} Ваучери${active.length ? ` (${active.length})` : ""}</div>` +
     (active.length ? active.map(vCard).join("") : `<div class="empty">${icon("voucher")}${role === "agent" ? "Още нямаш ваучери. Купи от каталога или ги спечели с мисии." : `${esc(roleName("agent"))} още няма ваучери.`}</div>`) +
-    `<div class="section-title">${esc(C.shopName || "Ann Store")}</div>` + (items || `<div class="empty">${icon("gift")}${role === "boss" ? "Добави награди с ＋ горе вдясно." : `Още няма награди в ${esc(C.shopName || "Ann Store")}.`}</div>`) +
+    `<div class="section-title">${esc(C.shopName || "Ann Store")}</div>` +
+    (wl ? `<button class="store-lock" id="storeLock"><span class="wb-stars">${starTxt(wl)}</span><span>${role === "agent" ? esc(C.wanted.storeLocked) : `${esc(roleName("agent"))} е издирван: магазинът не му продава.`}</span></button>` : "") + (items || `<div class="empty">${icon("gift")}${role === "boss" ? "Добави награди с ＋ горе вдясно." : `Още няма награди в ${esc(C.shopName || "Ann Store")}.`}</div>`) +
     (used.length ? `<div class="section-title">Използвани</div>${used.map(vCard).join("")}` : "");
+  body.querySelector("#storeLock")?.addEventListener("click", openWanted);
   body.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
     const r = data.rewards.find(x => x.id === b.dataset.buy); if (!r || balance() < r.cost) return;
+    if (wantedState().level) return toast(C.wanted.storeLocked, "siren");
     confirmBox(`Да купиш ли ваучер „${r.title}“ за ${LP(r.cost)}?`, () => once("buy", async () => {
       const x = await buyTx(store, r, earned(), spent());
       if (!x.ok) return toast(`Не стигат ${CUR.name} (налични ${x.balance.toLocaleString("bg-BG")}).`, CUR.icon);
@@ -678,9 +782,11 @@ VIEWS.chat = body => {
     <div class="quick-replies">${quick.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
     <div class="composer"><input id="chatIn" placeholder="Съобщение…" maxlength="300"><button class="btn primary" id="chatSend" aria-label="Изпрати">${icon("send")}</button></div>`;
   const send = t => { t = t.trim(); if (!t) return; store.messages.add({ from: role, text: t, at: Date.now() }); sfx.tap(); };
+  // полето се чисти преди записа: записът прерисува екрана веднага
+  const sendInput = () => { const i = $("#chatIn"), t = i.value; i.value = ""; send(t); $("#chatIn")?.focus(); };
   body.querySelectorAll("[data-q]").forEach(b => b.onclick = () => send(b.dataset.q));
-  $("#chatSend").onclick = () => { send($("#chatIn").value); $("#chatIn").value = ""; };
-  $("#chatIn").onkeydown = e => { if (e.key === "Enter") { send(e.target.value); e.target.value = ""; } };
+  $("#chatSend").onclick = sendInput;
+  $("#chatIn").onkeydown = e => { if (e.key === "Enter") sendInput(); };
   body.scrollTop = body.scrollHeight;
 };
 
@@ -743,6 +849,7 @@ VIEWS.map = body => {
       <a class="mx-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OpenFreeMap</a></div>
   </div>`;
 
+  lastMapSig = mapSig();
   mapCtl?.destroy();
   mountMap($("#mapStage"), mapCity, {
     pins: here.map(q => ({ id: q.id, lat: q.pin.lat, lon: q.pin.lon, urgent: q.urgent })),
@@ -863,8 +970,9 @@ VIEWS.cherry = body => {
 
 // ---------- Бебе ----------
 VIEWS.baby = body => {
-  const b = babyState(), ch = C.chapters[0], st = ch ? chapterState(ch) : [], done = st.filter(s => s.status === "done").length;
-  body.innerHTML = (ART().baby ? `<div class="baby-hero" style="background-image:url('${ART().baby}')"></div>` : "") + (b.born
+  const b = babyState(), ch = (b.born && C.chapters.find(c => c.after === "born")) || C.chapters[0], st = ch ? chapterState(ch) : [], done = st.filter(s => s.status === "done").length;
+  const hero = tileArt("baby");
+  body.innerHTML = (hero ? `<div class="baby-hero" style="background-image:url('${hero}')"></div>` : "") + (b.born
     ? `<div class="baby-count"><div class="bc-num">${icon(C.baby.icon || "baby")}</div><div class="bc-lbl">${esc(C.baby.name)} е тук!</div></div>`
     : `<div class="baby-count"><div class="bc-num">${Math.max(0, b.days)}</div><div class="bc-lbl">дни до срока · ${new Date(C.baby.dueDate).toLocaleDateString("bg-BG")}</div></div>
        <div class="card"><div class="m-lbl" style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>${b.week}-а седмица</span><span>${Math.round(b.week / 40 * 100)}%</span></div><div class="bar"><div style="width:${Math.min(100, b.week / 40 * 100)}%"></div></div></div>`) +
@@ -873,7 +981,7 @@ VIEWS.baby = body => {
      <div class="m-items">${C.emergency.checklist.map(t => `<div class="m-item"><span class="box"></span>${esc(t)}</div>`).join("")}</div></div>` +
     (role === "boss" ? `<button class="btn ${b.born ? "" : "primary"}" style="width:100%;margin-top:6px" id="bornBtn">${b.born ? "Скрий „бебето е тук“" : `${I(C.baby.icon || "baby")} Бебето се роди!`}</button>` : "");
   $("#toStory")?.addEventListener("click", () => openView("story"));
-  $("#bornBtn")?.addEventListener("click", () => confirmBox(b.born ? "Да върна ли отброяването?" : "Бебето се роди?", () => { store.setMeta({ babyBorn: !b.born }); if (!b.born) { sfx.passed(); buzz([100, 50, 100, 50, 300]); } }));
+  $("#bornBtn")?.addEventListener("click", () => confirmBox(b.born ? "Да върна ли отброяването?" : "Бебето се роди?", () => store.setMeta({ babyBorn: !b.born, bornAt: b.born ? 0 : Date.now() })));
 };
 
 // ---------- Трофеи ----------
@@ -978,13 +1086,19 @@ function settingRows() {
     { id: "city", label: "Град по подразбиране", opts: keys.map(k => CITIES[k].name), idx: () => Math.max(0, keys.indexOf(prefs.city || C.defaultCity)), set: i => { prefs.city = keys[i]; mapCity = keys[i]; localStorage.setItem("umnikovi-city", mapCity); savePrefs(); } },
     { id: "labels", label: "Надписи на картата", toggle: () => prefs.labels, set: v => { prefs.labels = v; savePrefs(); } },
     { sec: "Екран" },
+    { id: "theme", label: "Палитра", opts: THEMES.map(t => t[1]), idx: () => Math.max(0, THEMES.findIndex(t => t[0] === prefs.theme)), set: i => { prefs.theme = THEMES[i][0]; savePrefs(); } },
     { id: "text", label: "Размер на текста", opts: sizes, idx: () => prefs.text, set: i => { prefs.text = i; savePrefs(); } },
     { id: "intro", label: "Интро при отваряне", toggle: () => prefs.intro, set: v => { prefs.intro = v; savePrefs(); } }
   ];
   if (role === "boss") rows.push(
     { sec: C.roles.boss.title },
     { id: "mood", label: "Настроение", opts: C.moods.map(m => m.label + (m.mult > 1 ? ` ×${m.mult}` : "")), idx: () => Math.max(0, C.moods.findIndex(m => m.id === mood().id)), set: i => store.setMeta({ mood: C.moods[i].id, moodAt: Date.now() }) },
-    { id: "phone", label: `Телефон на ${roleName("agent")}`, phone: true }
+    { id: "phone", label: `Телефон на ${roleName("agent")}`, phone: true },
+    { id: "drill", label: "Проба на тревогата", action: () => confirmBox(`Да пусна ли проба на „${C.emergency.title}“ на телефона на ${roleName("agent")}? Без SMS.`, () => { store.setMeta({ emergency: { active: true, test: true, startedAt: Date.now(), ack: false, ackAt: 0, checks: {} } }); toast("Пробата тръгна. Виж дали звъни при него.", "siren"); }) }
+  );
+  if (role === "agent") rows.push(
+    { sec: C.emergency.title },
+    { id: "alarmtest", label: "Проба на звука на тревогата", action: () => { const was = prefs.sound; prefs.sound = true; try { actx().resume(); } catch {} sfx.alarm(); prefs.sound = was; buzz([500, 200, 500]); toast(was ? "Така ще звъни. Дръж звука включен." : "Звукът е изключен в Настройки: тревогата няма да се чуе!", "siren"); } }
   );
   rows.push({ sec: "Профил" }, { id: "logout", label: "Изход", action: () => confirmBox("Да изляза ли?", async () => { await store.signOut(); location.reload(); }) });
   return rows;
@@ -1150,29 +1264,118 @@ function showCine(q) {
   el.onclick = close; setTimeout(close, 3800);
 }
 
-// Собствена композиция: двамата отблизо (duo) върху размития залез (dusk) – различен кадър от Досие.
-function setPassedBg() { const el = $("#passedBg"); el.style.backgroundImage = `url("${C.images.passed || ART().profile}")`; }
-function showPassed(q) {
-  const p = $("#passed"); p.classList.remove("fail");
-  setPassedBg();
+// Собствена композиция за „Мисията е изпълнена“ (v7: отделен фон, images.passed).
+function setPassedBg(url) { const el = $("#passedBg"); el.style.backgroundImage = `url("${url || C.images.passed || ART().profile}")`; }
+// opts: more – още одобрени мисии; onClose; boss – екранът на Анна със снимката-доказателство.
+function showPassed(q, opts = {}) {
+  const p = $("#passed"); p.classList.remove("wanted", "w5", "cleared"); p.classList.remove("fail", "born");
+  p.classList.toggle("proof", !!(opts.boss && q.photo));
+  setPassedBg(opts.boss && q.photo ? q.photo : null);
   $("#passedTitle").textContent = C.texts.passedTitle;
   $("#passedMission").textContent = q.title;
-  const v = q.voucherId || (termsOf(q)?.type !== "points" && termsOf(q)?.voucher ? 1 : 0), vt = termsOf(q)?.voucher;
+  const t = termsOf(q), vt = t?.type !== "points" ? (t?.voucher || "") : "", v = q.voucherId || (vt ? 1 : 0);
   $("#passedPoints").textContent = [q.points ? `+${q.points.toLocaleString("bg-BG")} ${C.texts.passedSub}` : "", v && vt ? `+ ВАУЧЕР „${vt}“` : ""].filter(Boolean).join("  ");
-  $("#passedLine").textContent = `${roleName("boss")}: „${pick(C.lines.passed)}“`;
-  p.classList.remove("hidden"); sfx.passed(); buzz([80, 60, 160]);
-  const close = () => p.classList.add("hidden");
-  p.onclick = close; setTimeout(close, 5000);
+  $("#passedLine").textContent = opts.boss
+    ? (q.doneNote ? `${roleName("agent")}: „${q.doneNote}“` : `${roleName("agent")} си заслужи наградата.`)
+    : `${roleName("boss")}: „${pick(C.lines.passed)}“` + (opts.more > 0 ? ` · и още ${opts.more} изпълнени` : "");
+  bigOpen(p, 5000, opts.onClose); sfx.passed(); buzz([80, 60, 160]);
 }
 function showFail(q) {
-  const p = $("#passed"); p.classList.add("fail");
+  const p = $("#passed"); p.classList.remove("wanted", "w5", "cleared"); p.classList.remove("born", "proof"); p.classList.add("fail");
   setPassedBg();
   $("#passedTitle").textContent = C.texts.failedTitle;
   $("#passedMission").textContent = q.title;
   $("#passedPoints").textContent = "";
   $("#passedLine").textContent = `${roleName("boss")}: „${q.returnNote || pick(C.lines.returned)}“`;
-  p.classList.remove("hidden"); sfx.fail();
-  p.onclick = () => p.classList.add("hidden"); setTimeout(() => p.classList.add("hidden"), 4000);
+  bigOpen(p, 4000); sfx.fail();
+}
+// „Бебето е тук!“ – на двата телефона, когато Анна отбележи раждането (v7).
+function showBorn() {
+  const p = $("#passed"); p.classList.remove("wanted", "w5", "cleared"); p.classList.remove("fail", "proof"); p.classList.add("born");
+  setPassedBg(C.images.babyBorn || ART().baby);
+  $("#passedTitle").textContent = C.texts.bornTitle || "БЕБЕТО Е ТУК!";
+  $("#passedMission").textContent = `Добре дошъл в бандата, ${C.baby.name.toLowerCase()}`;
+  $("#passedPoints").textContent = "Глава 3 е отключена";
+  $("#passedLine").textContent = `${roleName("boss")} & ${roleName("agent")} · ${new Date().toLocaleDateString("bg-BG")}`;
+  bigOpen(p, 7000); sfx.passed(); buzz([100, 50, 100, 50, 300]);
+}
+function bigOpen(p, ms, onClose) {
+  clearTimeout(p._t); p.classList.remove("hidden");
+  [...p.querySelectorAll("*")].forEach(n => { n.style.animation = "none"; n.offsetHeight; n.style.animation = ""; });
+  const close = () => { if (p.classList.contains("hidden")) return; clearTimeout(p._t); p.classList.add("hidden"); onClose?.(); setTimeout(playUnlocks, 300); };
+  p.onclick = close; p._t = setTimeout(close, ms);
+}
+
+// =====================================================================
+// Издирване (v7): Шефката вдига звезди и пише откупа; откупът сваля всички;
+// докато има звезди, Ann Store не продава. meta.wanted = { level, ransom, reason, at, paid, paidAt, clearedAt, lastRansom }
+// =====================================================================
+const WL = () => C.wanted.levels;
+function wantedState() {
+  const w = data.meta.wanted || {}, level = Math.max(0, Math.min(5, +w.level || 0));
+  return { ...w, level, title: (level === 5 && WL()[4].title) || C.wanted.title, ransom: w.ransom || "" };
+}
+const starTxt = n => "★".repeat(n);
+function openWanted() {
+  const w = wantedState(), boss = role === "boss";
+  const head = w.level ? `<div class="wanted-head"><div class="wh-stars">${starTxt(w.level)}<span>${starTxt(5 - w.level)}</span></div><div class="wh-title">${esc(w.title)}</div>
+    ${w.reason ? `<div class="wh-reason">За: ${esc(w.reason)}</div>` : ""}<div class="wh-ransom">Откуп: <b>${esc(w.ransom || `${roleName("boss")} ще каже`)}</b></div></div>` : "";
+  if (!boss) {
+    modal(w.level ? `${head}<div class="muted" style="font-size:13px">${esc(C.wanted.storeLocked)}</div>
+      ${w.paid ? `<div class="chip" style="align-self:center">Чака ${esc(roleName("boss"))} да приеме откупа</div><button class="btn" id="wClose">Добре</button>`
+        : `<div class="row"><button class="btn" id="wClose">Затвори</button><button class="btn primary" id="wPaid">Платих откупа</button></div>`}`
+      : `<h3>ЧИСТ СИ</h3><div class="muted">Нула звезди. Засега.</div><button class="btn" id="wClose">Добре</button>`, m => {
+      m.querySelector("#wClose").onclick = closeModal;
+      m.querySelector("#wPaid")?.addEventListener("click", () => { store.setMeta({ wanted: { paid: true, paidAt: Date.now() } }); closeModal(); sfx.ping(); toast(`${roleName("boss")} ще види и ще реши.`, "check"); });
+    });
+    return;
+  }
+  const next = Math.min(5, w.level + 1), canUp = w.level < 5;
+  const pre = canUp ? (WL()[next - 1].ransom || "") : w.ransom;
+  modal(`${w.level ? head : `<h3>ИЗДИРВАНЕ</h3><div class="muted" style="font-size:13px">${esc(roleName("agent"))} е чист. Звезда вдигаш само ти, с откуп по твой избор.</div>`}
+    ${w.paid ? `<div class="wanted-paid">${I("check")}<span>${esc(roleName("agent"))} казва, че е платил: <b>${esc(w.ransom)}</b></span></div>
+      <div class="row"><button class="btn" id="wNo">Още не</button><button class="btn primary" id="wOk">Приемам откупа</button></div>` : ""}
+    <label class="lbl">${canUp ? `Откуп при ${starTxt(next)}` : "Откуп"}</label>
+    <input id="wRansom" maxlength="80" placeholder="${canUp && next === 5 ? "Ти решаваш…" : "Цвете, шоколад…"}" value="${esc(pre)}">
+    <div class="chips">${C.wanted.ideas.map(x => `<button type="button" data-wi="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    ${canUp ? `<label class="lbl">За какво (по желание)</label><input id="wReason" maxlength="80" placeholder="Например: забрави боклука">` : ""}
+    <div class="row">${w.level ? `<button class="btn" id="wSet">Само смени откупа</button>` : `<button class="btn" id="wClose">Затвори</button>`}${canUp ? `<button class="btn primary" id="wUp">Вдигни на ${starTxt(next)}</button>` : ""}</div>
+    ${w.level ? `<button class="btn small" id="wClear">Свали всички звезди</button>` : ""}`, m => {
+    const inp = m.querySelector("#wRansom");
+    m.querySelectorAll("[data-wi]").forEach(b => b.onclick = () => { inp.value = b.dataset.wi; sfx.tap(); });
+    m.querySelector("#wClose")?.addEventListener("click", closeModal);
+    m.querySelector("#wUp")?.addEventListener("click", () => {
+      const ransom = inp.value.trim(); if (!ransom) { inp.focus(); return toast("Напиши откупа.", "star"); }
+      store.setMeta({ wanted: { level: next, ransom, reason: m.querySelector("#wReason")?.value.trim() || "", at: Date.now(), paid: false } });
+      closeModal(); sfx.siren(); buzz([120, 80, 120]); toast(`${roleName("agent")} е издирван: ${starTxt(next)}`, "siren");
+    });
+    m.querySelector("#wSet")?.addEventListener("click", () => { const ransom = inp.value.trim(); if (!ransom) return inp.focus(); store.setMeta({ wanted: { ransom, at: Date.now() } }); closeModal(); toast(`Новият откуп: ${ransom}`, "check"); });
+    const clear = () => { store.setMeta({ wanted: { level: 0, paid: false, clearedAt: Date.now(), lastRansom: w.ransom || "", ransom: "", reason: "" } }); closeModal(); sfx.passed(); toast("Издирването приключи.", "check"); };
+    m.querySelector("#wOk")?.addEventListener("click", clear);
+    m.querySelector("#wNo")?.addEventListener("click", () => { store.setMeta({ wanted: { paid: false } }); closeModal(); toast(`${roleName("agent")} ще види, че още не е.`, "close"); });
+    m.querySelector("#wClear")?.addEventListener("click", () => confirmBox("Да сваля ли всички звезди без откуп?", clear));
+  });
+}
+// Големият екран при нова звезда / край на издирването (на телефона на Агента).
+function showWanted() {
+  const w = wantedState(); if (!w.level) return;
+  const p = $("#passed"); p.classList.remove("fail", "born", "proof", "cleared"); p.classList.add("wanted"); p.classList.toggle("w5", w.level === 5);
+  setPassedBg(ART().missions);
+  $("#passedTitle").textContent = w.title;
+  $("#passedMission").innerHTML = `<span class="ws-on">${starTxt(w.level)}</span><span class="ws-off">${starTxt(5 - w.level)}</span>`;
+  $("#passedPoints").textContent = `Откуп: ${w.ransom || `${roleName("boss")} ще каже`}`;
+  $("#passedLine").textContent = w.reason ? `${roleName("boss")}: „${w.reason}“` : C.wanted.storeLocked;
+  bigOpen(p, 6000); sfx.siren(); buzz([200, 100, 200, 100, 200]);
+}
+function showWantedCleared() {
+  const w = wantedState();
+  const p = $("#passed"); p.classList.remove("fail", "born", "proof", "wanted", "w5"); p.classList.add("cleared");
+  setPassedBg(null);
+  $("#passedTitle").textContent = C.wanted.clearedTitle;
+  $("#passedMission").textContent = w.lastRansom ? `Откупът „${w.lastRansom}“ е приет` : "Чист си";
+  $("#passedPoints").textContent = `${C.shopName || "Ann Store"} отново работи`;
+  $("#passedLine").textContent = `${roleName("boss")}: „${pick(C.lines.passed)}“`;
+  bigOpen(p, 4500); sfx.passed(); buzz([80, 60, 160]);
 }
 
 // =====================================================================
@@ -1180,7 +1383,7 @@ function showFail(q) {
 // =====================================================================
 function triggerEmergency() {
   buzz([300, 100, 300]); sfx.alarm();
-  store.setMeta({ emergency: { active: true, startedAt: Date.now(), ack: false, ackAt: 0, checks: {} } });
+  store.setMeta({ emergency: { active: true, test: false, startedAt: Date.now(), ack: false, ackAt: 0, checks: {} } });
   const phone = localStorage.getItem("umnikovi-agent-phone");
   if (phone) location.href = `sms:${phone}&body=${encodeURIComponent(C.emergency.smsText)}`;
   else toast(`Сложи телефона на ${roleName("agent")} в Настройки, за да тръгва и SMS.`, "phone");
@@ -1191,14 +1394,15 @@ function showAlarm() {
   el.classList.remove("hidden");
   const checks = em.checks || {}, phone = localStorage.getItem("umnikovi-agent-phone");
   const since = em.startedAt ? fmtTime(em.startedAt) : "";
+  const drill = em.test ? `<div class="alarm-test">ПРОБА – не е истинско</div>` : "";
   if (role === "agent") {
-    card.innerHTML = `<div class="alarm-title">${I("siren")} ${esc(C.emergency.title)}</div>
+    card.innerHTML = `${drill}<div class="alarm-title">${I("siren")} ${esc(C.emergency.title)}</div>
       <div class="alarm-sub">${esc(roleName("boss"))} натисна бутона в ${since}. ${em.ack ? "Тя знае, че идваш." : "Потвърди, че тръгваш!"}</div>
       <div class="m-items">${C.emergency.checklist.map((t, i) => `<button class="m-item ${checks[i] ? "done" : ""}" data-ec="${i}"><span class="box">${checks[i] ? "✓" : ""}</span>${esc(t)}</button>`).join("")}</div>
       ${em.ack ? "" : `<button class="btn red" id="emAck">${I("car")} ТРЪГВАМ!</button>`}
       <button class="btn" id="emEnd">Пристигнахме / край</button>`;
   } else {
-    card.innerHTML = `<div class="alarm-title">${I("siren")} ${esc(C.emergency.title)}</div>
+    card.innerHTML = `${drill}<div class="alarm-title">${I("siren")} ${esc(C.emergency.title)}</div>
       <div class="alarm-sub">${em.ack ? `${esc(roleName("agent"))} потвърди, че тръгва (${fmtTime(em.ackAt)}).` : `Чакаме ${esc(roleName("agent"))} да потвърди… (от ${since})`}</div>
       <div class="m-items">${C.emergency.checklist.map((t, i) => `<div class="m-item ${checks[i] ? "done" : ""}"><span class="box">${checks[i] ? "✓" : ""}</span>${esc(t)}</div>`).join("")}</div>
       ${phone ? `<a class="btn red" href="tel:${esc(phone)}">${I("phone")} Обади се на ${esc(roleName("agent"))}</a><a class="btn" href="sms:${esc(phone)}&body=${encodeURIComponent(C.emergency.smsText)}">${I("chat")} Прати SMS пак</a>` : ""}

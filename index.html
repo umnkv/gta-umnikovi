@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#231533">
+<meta name="theme-color" content="#0d0c1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,6 +19,7 @@
 <script src="config.js"></script>
 </head>
 <body>
+  <script>try { document.body.dataset.theme = JSON.parse(localStorage.getItem("umnikovi-prefs") || "{}").theme || "leonida"; } catch (e) { document.body.dataset.theme = "leonida"; }</script>
   <!-- Интро -->
   <section id="intro" class="screen active">
     <div class="intro-poster" id="introPoster"></div>
@@ -60,6 +61,7 @@
         <div class="sb-who"><div class="sb-name" id="sbName"></div><div class="sb-rank" id="sbRank"></div><div class="hud-bars" id="hudBars"></div></div>
         <div class="sb-money"><div class="sb-stars" id="sbStars"></div><div class="sb-points"><span id="sbStar"></span><span id="sbPoints">0</span></div><div class="sb-label" id="sbLabel">точки любов</div></div>
       </header>
+      <button class="wanted-bar hidden" id="wantedBar"></button>
 
       <img class="home-logo" src="assets/logo.webp" alt="GTA Umnikovi">
       <div class="widget-row">
@@ -72,6 +74,7 @@
       <div class="quick" id="quickGrid"></div>
 
       <button class="panic hidden" id="panicBtn">ЗАПОЧНА СЕ!</button>
+      <button class="em-warn hidden" id="emWarn"></button>
     </div>
 
     <!-- Отворено приложение -->
