@@ -216,6 +216,8 @@ function enterMain() {
   enterAt = Date.now(); freshDevice = seen.size === 0;
   unsub = store.subscribe(d => { data = d; react(); render(); checkUnlocks(); });
   clearInterval(enterMain._tick); enterMain._tick = setInterval(tick, 1000);
+  // Абонаментът може да се смени: при всяко влизане с разрешени известия го записваме наново.
+  if (store.mode === "cloud" && pushOK() && Notification.permission === "granted") enablePush(false);
 }
 
 // =====================================================================
@@ -445,8 +447,9 @@ function renderHome() {
   const warn = $("#emWarn");
   const wTxt = b.born ? "" : role === "boss" && !localStorage.getItem("umnikovi-agent-phone") ? `Въведи телефона на ${roleName("agent")} в Настройки, иначе SMS-ът при „${C.emergency.title}“ няма да тръгне.`
     : role === "agent" && !prefs.sound ? `Звукът е изключен: тревогата „${C.emergency.title}“ няма да се чуе.` : "";
-  warn.classList.toggle("hidden", !wTxt); warn.innerHTML = wTxt ? I("siren") + `<span>${esc(wTxt)}</span>` : "";
-  warn.onclick = () => { setSel = role === "boss" ? "phone" : "sound"; openView("settings"); };
+  const pTxt = !wTxt && store.mode === "cloud" && pushOK() && Notification.permission === "default" ? "Включи известията: мисиите и съобщенията ще идват и при затворено приложение." : "";
+  warn.classList.toggle("hidden", !wTxt && !pTxt); warn.innerHTML = wTxt ? I("siren") + `<span>${esc(wTxt)}</span>` : pTxt ? I("chat") + `<span>${esc(pTxt)}</span>` : "";
+  warn.onclick = () => { if (!wTxt && pTxt) return enablePush(true); setSel = role === "boss" ? "phone" : "sound"; openView("settings"); };
   if (role === "boss" && !panic._wired) { wirePanic(panic); panic._wired = true; }
 }
 
@@ -1079,6 +1082,8 @@ let setSel = null;
 function settingRows() {
   const keys = cityKeys(), sizes = ["Нормален", "Голям", "Много голям"];
   const rows = [
+    { sec: "Известия" },
+    { id: "push", label: "Push известия", value: () => pushLabel(), action: () => enablePush(true) },
     { sec: "Звук и вибрация" },
     { id: "sound", label: "Звук", toggle: () => prefs.sound, set: v => { prefs.sound = v; savePrefs(); } },
     { id: "vibe", label: "Вибрация", toggle: () => prefs.vibe, set: v => { prefs.vibe = v; savePrefs(); buzz(40); } },
@@ -1110,7 +1115,7 @@ VIEWS.settings = body => {
       ${r.toggle ? `<span class="set-sw ${r.toggle() ? "on" : ""}" aria-label="${r.toggle() ? "Вкл." : "Изкл."}"></span>`
       : r.opts ? `<span class="set-val"><span class="sv-txt">${esc(r.opts[r.idx()])}</span><span class="sv-n">${r.idx() + 1} / ${r.opts.length}</span><button data-step="-1" aria-label="Предишна">‹</button><button data-step="1" aria-label="Следваща">›</button></span>`
       : r.phone ? `<span class="set-val"><span class="sv-txt">${esc(localStorage.getItem("umnikovi-agent-phone") || "не е въведен")}</span></span>`
-      : `<span class="set-val">›</span>`}</div>
+      : r.value ? `<span class="set-val"><span class="sv-txt">${esc(r.value())}</span> ›</span>` : `<span class="set-val">›</span>`}</div>
     ${r.phone && setSel === "phone" ? `<div class="set-edit"><input id="agentPhone" type="tel" placeholder="+359…" value="${esc(localStorage.getItem("umnikovi-agent-phone") || "")}"><button class="btn primary small" id="savePhone">Запази</button><div class="stat-lbl" style="width:100%">За SMS при „${esc(C.emergency.title)}“. Пази се само на този телефон.</div></div>` : ""}`).join("")}</div>
     <div class="set-hints"><span>‹ › смяна</span><span>докосни: избери</span></div>
     <div class="muted" style="font-size:12px;text-align:center;margin-top:10px">Настройките са само за този телефон. ${store.mode === "cloud" ? "Данните се синхронизират между двата телефона." : "Демо режим."}</div>`;
@@ -1376,6 +1381,35 @@ function showWantedCleared() {
   $("#passedPoints").textContent = `${C.shopName || "Ann Store"} отново работи`;
   $("#passedLine").textContent = `${roleName("boss")}: „${pick(C.lines.passed)}“`;
   bigOpen(p, 4500); sfx.passed(); buzz([80, 60, 160]);
+}
+
+// =====================================================================
+// Push известия (v7b): абонамент на този телефон → push/{uid}; функцията във Firebase праща.
+// iOS: само от иконата на началния екран (16.4+), разрешението се иска с докосване.
+// =====================================================================
+const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const b64u = s => { const b = atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+function pushLabel() {
+  if (store.mode !== "cloud") return "демо";
+  if (!pushOK()) return standalone() ? "не се поддържат" : "от иконата";
+  return { granted: "включени", denied: "забранени", default: "изключени" }[Notification.permission] || "–";
+}
+async function enablePush(manual) {
+  if (store.mode !== "cloud") return manual && toast("В демо режим известията не се пращат.", "close");
+  if (!pushOK()) return manual && toast(standalone() ? "Този телефон не поддържа известия (трябва iOS 16.4 или по-нов)." : "Отвори приложението от иконата на началния екран и пробвай пак.", "close");
+  if (Notification.permission === "denied") return manual && toast("Известията са забранени: iPhone Настройки → Известия → GTA Umnikovi.", "close");
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(C.push.vapidPublic) }));
+      await store.savePush(sub);
+      if (manual) { sfx.ping(); toast("Известията са включени.", "check"); }
+    }
+  } catch (e) { console.error("push", e); if (manual) toast("Не успях да включа известията: " + (e.message || e), "close"); }
+  if (view === "settings") renderView();
+  renderHome();
 }
 
 // =====================================================================

@@ -92,6 +92,8 @@ async function firebaseStore() {
     async signOut() { await A.signOut(auth); current = null; },
     async currentRole() { return roleFor(current); },
     async setRole() {},
+    // Push: абонаментът на този телефон в push/{uid} (ключ = част от адреса, за да има по един на телефон).
+    savePush: sub => { const j = sub.toJSON(), k = btoa(j.endpoint).replace(/[^a-zA-Z0-9]/g, "").slice(-40); return F.setDoc(F.doc(db, "push", current.uid), { role: roleFor(current), subs: { [k]: j } }, { merge: true }); },
     subscribe(cb) {
       const data = EMPTY();
       const unsubs = ["quests", "rewards", "redemptions", "messages", "places"].map(n =>

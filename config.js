@@ -210,6 +210,8 @@ window.APP_CONFIG = {
   },
   // UID на двата акаунта (Firebase → Authentication → Users → User UID).
   // Същите трябва да са и във firestore.rules. По UID, за да не стоят имейли в публичния код.
+  // Push известия: публичният ключ (VAPID). Частният е само във functions/.env.
+  push: { vapidPublic: "BJzamw-EewE2jccNHUQyqLtLVoGwyA8VV1A2-QgxGUIEx-UCQKcb9bw0mgMGcISvD_plsGlD9o5TUPgEpHgfKIA" },
   accounts: {
     boss:  "wXFhNaURTshiVff3lQPB4XdJxaI2",
     agent: "tdEFQqXNgKPQtyybvLlr5UQFtn22"
