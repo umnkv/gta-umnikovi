@@ -1,5 +1,5 @@
 // Офлайн кеш на приложението. При промяна на файловете вдигни версията.
-const V = "umnikovi-v7e";
+const V = "umnikovi-v7f";
 const FILES = ["./", "index.html", "styles.css", "maps.css", "app.js", "store.js", "ledger.js", "config.js", "icons.js", "maps.js", "manifest.webmanifest", "assets/anna-avatar.webp", "assets/anna.webp", "assets/duo.webp", "assets/icon-180.png", "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png", "assets/keyart.webp", "assets/logo.webp", "assets/radion-avatar.webp", "assets/radion.webp", "assets/art/baby.webp", "assets/art/cherry.webp", "assets/art/duo.webp", "assets/art/map.webp", "assets/art/missions.webp", "assets/art/sofia.webp", "assets/art/store.webp", "assets/art/cherry-solo.webp", "assets/art/sofia-night.webp", "assets/art/baby-here.webp", "assets/art/chapter3.webp", "assets/art/passed.webp", "assets/art/gabrovo.webp", "assets/art/burgas.webp"];
 // cache: "no-cache" – винаги пита сървъра (ETag), иначе GitHub Pages (max-age=600) дава до 10 мин старите файлове.
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "no-cache" })))).then(() => self.skipWaiting())); });
