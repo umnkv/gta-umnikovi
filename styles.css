@@ -69,6 +69,10 @@ input:focus, textarea:focus, select:focus { border-color: var(--pink); box-shado
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; }
 .screen.active { display: flex; }
+/* iPhone, отворено от началния екран (iOS 26): страницата получава по-малка височина от екрана –
+   горе се реже, долу остава празна ивица. Тогава index.html слага класа sa-fix и --app-h = височината на екрана. */
+html.sa-fix, html.sa-fix body { height: var(--app-h); }
+html.sa-fix .screen, html.sa-fix .modal, html.sa-fix .cine, html.sa-fix .passed, html.sa-fix .alarm { bottom: auto; height: var(--app-h); }
 
 .palms { display: none; }
 

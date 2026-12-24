@@ -20,6 +20,22 @@
 </head>
 <body>
   <script>try { document.body.dataset.theme = JSON.parse(localStorage.getItem("umnikovi-prefs") || "{}").theme || "leonida"; } catch (e) { document.body.dataset.theme = "leonida"; }</script>
+  <script>
+    // iOS 26, иконата на началния екран: височината на страницата е по-малка от екрана (бъг на WebKit) –
+    // колажът се качва нагоре и долу остава празно. Изравняваме я с реалната височина на екрана.
+    (function () {
+      var root = document.documentElement;
+      function fit() {
+        var standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+        var portrait = innerHeight >= innerWidth;
+        var full = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+        if (standalone && full > innerHeight + 2 && full - innerHeight < 120) {
+          root.style.setProperty("--app-h", full + "px"); root.classList.add("sa-fix");
+        } else { root.classList.remove("sa-fix"); root.style.removeProperty("--app-h"); }
+      }
+      fit(); addEventListener("resize", fit); addEventListener("orientationchange", function () { setTimeout(fit, 350); });
+    })();
+  </script>
   <!-- Интро -->
   <section id="intro" class="screen active">
     <div class="intro-poster" id="introPoster"></div>

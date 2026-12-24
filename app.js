@@ -830,14 +830,14 @@ VIEWS.map = body => {
   let sheet;
   if (selPlace) sheet = `<div class="mx-sel"><div class="mx-title">${esc(selPlace.name)}</div><div class="mx-sub">${esc(pcat(selPlace.cat).label)}${selPlace.note ? " · " + esc(selPlace.note) : ""}</div>
       <div class="mx-row">${role === "boss" ? btn("pink", 'id="plMission"', "Мисия тук") : ""}${btn(role === "boss" ? "line" : "pink", 'id="plMeet"', "Среща тук")}</div>
-      <div class="mx-row small">${link("ghost", placeUrl(selPlace), `${I("compass")} Навигирай`)}${role === "boss" ? btn("ghost", 'id="plEdit"', "Редактирай") : ""}</div></div>`;
+      <div class="mx-row small">${link("ghost", placeUrl(selPlace), `${I("compass")} Навигирай`)}${btn("ghost", 'id="plEdit"', "Редактирай")}</div></div>`;
   else if (selQ) sheet = `<div class="mx-sel"><div class="mx-title">${esc(selQ.title)}</div><div class="mx-sub">Мисия${selQ.urgent ? " · спешно" : ""}${selQ.landmark || selQ.location ? " · " + esc(selQ.landmark || selQ.location) : ""}</div>
       <div class="mx-row">${link("pink", navUrl(selQ), "Навигирай")}${btn("line", 'id="toMissions"', "Към мисията")}</div></div>`;
   else if (selLm) sheet = `<div class="mx-sel"><div class="mx-title">${esc(selLm.name)}</div><div class="mx-sub">${esc(selLm.desc)}</div>
       <div class="mx-row">${role === "boss" ? btn("pink", 'id="lmMission"', "Мисия тук") : ""}${link(role === "boss" ? "line" : "pink", lmUrl(mapCity, selLm), "Навигирай")}</div></div>`;
   else sheet = `<button class="mx-peek" id="mxPeek"><span class="mx-title sm">${esc(c.name)}</span><span class="mx-sub">${mine.length} ${mine.length === 1 ? "място" : "места"} · ${here.length} ${here.length === 1 ? "мисия" : "мисии"} · ${mapSheetOpen ? "скрий" : "списък"}</span></button>
       ${mapSheetOpen ? `<div class="mx-list">
-        ${mine.length ? Object.keys(PC()).filter(k => mine.some(p => p.cat === k)).map(k => `<div class="mx-glabel" style="--c:${pcat(k).color}">${esc(pcat(k).label)}</div>${mine.filter(p => p.cat === k).map(p => `<button class="mx-item" data-pl="${p.id}"><span class="mx-dot" style="--c:${pcat(k).color}">${icon(pcat(k).icon)}</span>${esc(p.name)}</button>`).join("")}`).join("") : `<div class="mx-empty">${role === "boss" ? "Добави вашите места с „＋ Място“." : "Още няма отбелязани места тук."}</div>`}
+        ${mine.length ? Object.keys(PC()).filter(k => mine.some(p => p.cat === k)).map(k => `<div class="mx-glabel" style="--c:${pcat(k).color}">${esc(pcat(k).label)}</div>${mine.filter(p => p.cat === k).map(p => `<button class="mx-item" data-pl="${p.id}"><span class="mx-dot" style="--c:${pcat(k).color}">${icon(pcat(k).icon)}</span>${esc(p.name)}</button>`).join("")}`).join("") : `<div class="mx-empty">Добави вашите места с „＋ Място“.</div>`}
         <div class="mx-glabel">Мисии с място</div>
         ${withLoc.length ? withLoc.map(q => `<div class="mx-item"><span class="mx-dot" style="--c:#ff3fa4">${icon(q.urgent ? "siren" : "pin")}</span><span class="mx-it">${esc(q.title)}<small>${esc([q.landmark || q.location, CITIES[q.city]?.name].filter(Boolean).join(" · "))}</small></span>${hasPin(q) ? `<button class="mx-ic" data-show="${q.id}" aria-label="Покажи на картата">${icon("map")}</button>` : ""}<a class="mx-ic" href="${navUrl(q)}" target="_blank" rel="noopener" aria-label="Навигирай">${icon("compass")}</a></div>`).join("") : `<div class="mx-empty">Няма активни мисии с място.</div>`}
         <div class="mx-glabel">Най-близо до мен</div>
@@ -847,7 +847,7 @@ VIEWS.map = body => {
     <div class="mx-bar"><button class="mx-back" id="mxBack" aria-label="Назад">${icon("back")}</button><div class="mx-cities">${keys.map(k => `<button data-city="${k}" class="${k === mapCity ? "on" : ""}">${esc(CITIES[k].name)}</button>`).join("")}</div></div>
     <div class="mx-stage map-stage" id="mapStage"></div>
     <div class="mx-tools"><button data-z="in" aria-label="Приближи">+</button><button data-z="out" aria-label="Отдалечи">−</button><button data-z="all" aria-label="Целия град">⤢</button></div>
-    ${role === "boss" ? `<button class="mx-add" id="addPlace">＋ Място</button>` : ""}
+    <button class="mx-add" id="addPlace">＋ Място</button>
     <div class="mx-sheet ${sel || selPlace || mapSheetOpen ? "open" : ""}"><div class="mx-handle"></div>${sel || selPlace ? `<button class="mx-close" id="mxClose" aria-label="Затвори">${icon("close")}</button>` : ""}${sheet}
       <a class="mx-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OpenFreeMap</a></div>
   </div>`;

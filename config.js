@@ -45,7 +45,8 @@ window.APP_CONFIG = {
   // Категориите на личните места (самите места се пазят само в базата, видими само за двата профила)
   placeCategories: {
     market:  { label: "Супермаркет",     icon: "shop",    color: "#ff8a3d" },
-    venue:   { label: "Заведение",       icon: "cafe",    color: "#a0522d" },
+    venue:   { label: "Ресторант",       icon: "food",    color: "#d9534f" },
+    cafe:    { label: "Кафене",          icon: "cafe",    color: "#a0522d" },
     home:    { label: "Дом",             icon: "home",    color: "#7b5cd6" },
     mall:    { label: "Мол",             icon: "mall",    color: "#ff3fa4" },
     work:    { label: "Работа",          icon: "work",    color: "#3a7bd5" },
