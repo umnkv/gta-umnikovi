@@ -251,7 +251,7 @@ function react() {
         }
       }
       const key = q.id + q.status; if (seen.has(key)) continue; markSeen(key);
-      if (role === "agent" && q.status === "new") fire(`${q.urgent ? "СПЕШНО" : "Нова мисия"}: ${q.title}`, q.urgent ? "siren" : "missions", () => { q.urgent ? (sfx.urgent(), buzz([200, 100, 200, 100, 400])) : sfx.ping(); toast(`${q.urgent ? "СПЕШНО" : "Нова мисия"}: ${q.title}`, q.urgent ? "siren" : "missions"); }, q.createdAt);
+      if (role === "agent" && q.status === "new") fire(`${q.urgent ? "СПЕШНО" : "Нова мисия"}: ${q.title}`, q.urgent ? "siren" : "missions", () => showNewQuest(q), q.createdAt);
       if (role === "agent" && q.status === "passed") { if (!away) showPassed(q); else if (recent(q.passedAt)) { passedBuf.push(q); missedBuf.push({ txt: `Изпълнена: ${q.title}${q.points ? ` · +${LP(q.points)}` : ""}`, ic: CUR.icon }); } }
       if (role === "agent" && q.status === "accepted" && q.returnNote) fire(`Върната: ${q.title} – „${q.returnNote}“`, "close", () => showFail(q), q.acceptedAt || q.doneAt);
       if (role === "boss" && q.status === "accepted" && q.terms?.acceptedBy !== "boss") fire(`${roleName("agent")} прие: ${q.title}`, "check", () => { sfx.ping(); toast(`${roleName("agent")} прие: ${q.title}`, "check"); }, q.acceptedAt);
@@ -1139,6 +1139,16 @@ function modal(html, bind) {
   $("#modalCard").innerHTML = html; $("#modal").classList.remove("hidden");
   $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
   bind?.($("#modalCard"));
+}
+// Нова мисия при отворено приложение (v7g): iOS не показва push банер за отвореното приложение,
+// затова прозорец, който стои до докосване (не кратък toast). Ако вече е отворен друг прозорец – toast, за да не се губи въведеното.
+function showNewQuest(q) {
+  const head = q.urgent ? "🚨 СПЕШНО" : "НОВА МИСИЯ";
+  q.urgent ? (sfx.urgent(), buzz([200, 100, 200, 100, 400])) : (sfx.ping(), buzz([80, 60, 160]));
+  if (!$("#modal").classList.contains("hidden")) return toast(`${head}: ${q.title}`, q.urgent ? "siren" : "missions");
+  modal(`<h3>${head}</h3><div class="m-note" style="font-size:18px">${esc(q.title)}</div><div class="muted">от ${esc(roleName("boss"))}</div>
+    <div class="row"><button class="btn" id="nqLater">По-късно</button><button class="btn primary" id="nqOpen">Виж мисиите</button></div>`,
+    m => { m.querySelector("#nqLater").onclick = closeModal; m.querySelector("#nqOpen").onclick = () => { closeModal(); openView("missions"); }; });
 }
 function closeModal() { $("#modal").classList.add("hidden"); $("#modalCard").innerHTML = ""; }
 function confirmBox(text, yes) {
