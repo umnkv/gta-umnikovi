@@ -255,7 +255,7 @@ function react() {
       if (role === "agent" && q.status === "passed") { if (!away) showPassed(q); else if (recent(q.passedAt)) { passedBuf.push(q); missedBuf.push({ txt: `Изпълнена: ${q.title}${q.points ? ` · +${LP(q.points)}` : ""}`, ic: CUR.icon }); } }
       if (role === "agent" && q.status === "accepted" && q.returnNote) fire(`Върната: ${q.title} – „${q.returnNote}“`, "close", () => showFail(q), q.acceptedAt || q.doneAt);
       if (role === "boss" && q.status === "accepted" && q.terms?.acceptedBy !== "boss") fire(`${roleName("agent")} прие: ${q.title}`, "check", () => { sfx.ping(); toast(`${roleName("agent")} прие: ${q.title}`, "check"); }, q.acceptedAt);
-      if (role === "boss" && q.status === "review") fire(`Чака одобрение: ${q.title}`, "star", () => { sfx.ping(); toast(`Чака одобрение: ${q.title}`, "star"); }, q.doneAt);
+      if (role === "boss" && q.status === "review") { const tx = q.surprise ? `Изненада от ${roleName("agent")}: ${q.title}` : `Чака одобрение: ${q.title}`; fire(tx, q.surprise ? "gift" : "star", () => { sfx.ping(); toast(tx, q.surprise ? "gift" : "star"); }, q.doneAt); }
     }
     for (const r of data.redemptions) {
       const key = "r" + r.id + r.status; if (seen.has(key)) continue; markSeen(key);
@@ -366,7 +366,7 @@ const tileArt = id => id === "map" ? (C.images.cityArt?.[mapCity] || ART().map) 
 // Глава с after: "born" се отключва, когато бебето се роди.
 const chLocked = ch => ch.after === "born" && !data.meta.babyBorn;
 // Горната лента с раздели (плъзгане наляво/надясно сменя раздела).
-const TABS = [["map", "Карта"], ["missions", "Мисии"], ["story", "История"], ["rewards", C.shopName || "Ann Store"], ["profile", "Досие"], ["settings", "Настройки"]];
+const TABS = [["map", "Карта"], ["missions", "Мисии"], ["album", "Албум"], ["story", "История"], ["rewards", C.shopName || "Ann Store"], ["profile", "Досие"], ["settings", "Настройки"]];
 
 function badgeFor(id) {
   if (id === "missions") return data.quests.filter(q => role === "boss"
@@ -485,7 +485,7 @@ function openView(id, from, quiet) {
   v.style.setProperty("--art", `url("${art}")`);
   $("#home").classList.add("hidden"); v.classList.remove("hidden");
   const a = APPS.find(x => x.id === id);
-  $("#viewTitle").textContent = a ? a.name : "";
+  $("#viewTitle").textContent = a ? a.name : (TABS.find(t => t[0] === id)?.[1] || "");
   if (id === "chat") localStorage.setItem("umnikovi-chat-read", Date.now());
   renderTabs();
   if (quiet) $("#viewBody").scrollTop = 0;
@@ -554,24 +554,25 @@ function dealBlock(q) {
 
 function missionCard(q) {
   const late = q.deadline && q.status !== "passed" && Date.now() > new Date(q.deadline).getTime();
-  const statusTxt = { new: offerOpen(q) ? "Преговори" : "Нова", accepted: "В изпълнение", review: "Чака одобрение", passed: "Изпълнена" }[q.status];
+  const statusTxt = q.surprise && q.status === "review" ? `Изненада от ${roleName("agent")}` : { new: offerOpen(q) ? "Преговори" : "Нова", accepted: "В изпълнение", review: "Чака одобрение", passed: q.surprise ? "Изненада · изпълнена" : "Изпълнена" }[q.status];
   const c = cat(q.category), canTick = role === "agent" && q.status === "accepted", open = offerOpen(q);
   let actions = "";
   if (open && q.offer.by !== role) actions = `<button class="btn ${q.urgent ? "red" : "primary"}" data-act="acceptOffer" data-id="${q.id}">${role === "agent" ? "Приемам мисията" : "Приемам"}</button><button class="btn" data-act="counter" data-id="${q.id}">${I("offer")} Контраоферта</button>`;
   else if (open) actions = `<button class="btn small" data-act="counter" data-id="${q.id}">Промени предложението</button>`;
   else if (role === "agent" && q.status === "new") actions = `<button class="btn ${q.urgent ? "red" : "primary"}" data-act="accept" data-id="${q.id}">Приемам мисията</button>`;
   if (role === "agent" && q.status === "accepted") actions = `<button class="btn cyan" data-act="done" data-id="${q.id}">${I("check")} Готово</button>`;
-  if (role === "boss" && q.status === "review") actions = `<button class="btn primary" data-act="approve" data-id="${q.id}">Одобри</button><button class="btn" data-act="return" data-id="${q.id}">Върни</button>`;
+  if (role === "boss" && q.status === "review") actions = q.surprise ? `<button class="btn primary" data-act="approve" data-id="${q.id}">${I("star")} Оцени изненадата</button>` : `<button class="btn primary" data-act="approve" data-id="${q.id}">Одобри</button><button class="btn" data-act="return" data-id="${q.id}">Върни</button>`;
+  if (q.status === "passed" && q.photo) actions = `<button class="btn small" data-act="card" data-id="${q.id}">${I("send")} Картичка</button>`;
   if (role === "boss" && ["new", "accepted"].includes(q.status)) actions += `<button class="btn small" data-act="delete" data-id="${q.id}">Отмени мисията</button>`;
   if (q.location && q.status !== "passed") actions = `<a class="btn small" href="${navUrl(q)}" target="_blank" rel="noopener">${I("compass")} Навигирай</a>` + actions;
   if (q.pin?.lat && q.status !== "passed") actions = `<button class="btn small" data-act="onmap" data-id="${q.id}">${I("map")} На картата</button>` + actions;
   const items = (q.items || []).map((it, i) => `<button class="m-item ${it.done ? "done" : ""}" ${canTick ? `data-tick="${q.id}" data-i="${i}"` : "disabled"}><span class="box">${it.done ? "✓" : ""}</span>${esc(it.t)}</button>`).join("");
-  const t = termsOf(q);
-  const ptsChip = q.status === "passed" ? (q.points ? `<span class="chip pts">${I(CUR.icon)} ${LP(q.points)}</span>` : "")
+  const t = q.surprise ? null : termsOf(q);
+  const ptsChip = q.status === "passed" ? (q.points ? `<span class="chip pts">${I(CUR.icon)} ${LP(q.points)}</span>${q.tip ? `<span class="chip tip">${I("gift")} бакшиш +${q.tip}</span>` : ""}` : "")
     : t && t.type !== "voucher" ? `<span class="chip pts">${I(CUR.icon)} ${t.points == null ? (q.stars * C.pointsPerStar * (q.urgent ? C.urgentMultiplier : 1)).toLocaleString("bg-BG") : t.points.toLocaleString("bg-BG")}</span>` : "";
   const vChip = t && t.type !== "points" && t.voucher ? `<span class="chip reward">${I("voucher")} ${esc(t.voucher)}</span>` : "";
   return `<div class="mission ${q.status} ${q.urgent ? "urgent" : ""} ${open ? "nego" : ""}">
-    <div class="m-top"><div class="m-head"><div class="m-cat">${icon(c.icon)}</div><div><div class="status ${q.urgent && q.status !== "passed" ? "urg" : q.status}">${q.urgent && q.status !== "passed" ? "Спешно · " : ""}${statusTxt}</div><div class="m-title">${esc(q.title)}</div></div></div><div class="m-stars">${stars(q.stars)}</div></div>
+    <div class="m-top"><div class="m-head"><div class="m-cat">${icon(c.icon)}</div><div><div class="status ${q.urgent && q.status !== "passed" ? "urg" : q.status}">${q.urgent && q.status !== "passed" ? "Спешно · " : ""}${statusTxt}</div><div class="m-title">${esc(q.title)}</div></div></div><div class="m-stars">${q.surprise && q.status === "review" ? I("gift") : stars(q.stars || 0)}</div></div>
     <div class="m-meta">
       ${ptsChip}${vChip}
       ${q.urgent && q.urgentUntil && q.status !== "passed" ? `<span class="chip timer" data-until="${q.urgentUntil}">${I("hourglass")}</span>` : ""}
@@ -585,12 +586,13 @@ function missionCard(q) {
     ${q.returnNote && q.status === "accepted" ? `<div class="m-note" style="color:#ffc2e0">↩ ${esc(q.returnNote)}</div>` : ""}
     ${q.photo ? `<img class="m-photo" src="${q.photo}" alt="">` : ""}
     ${q.doneNote ? `<div class="m-note">${I("chat")} ${esc(q.doneNote)}</div>` : ""}
+    ${q.tipNote ? `<div class="m-note tipnote">${esc(roleName("boss"))}: „${esc(q.tipNote)}“</div>` : ""}
     ${actions ? `<div class="m-actions">${actions}</div>` : ""}
   </div>`;
 }
 
 VIEWS.missions = body => {
-  if (role === "boss") setAction(() => openMissionForm());
+  setAction(role === "boss" ? () => openMissionForm() : openSurpriseForm);
   const sortActive = (a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || (a.deadline || "9").localeCompare(b.deadline || "9");
   const order = role === "boss" ? ["review", "new", "accepted"] : ["new", "accepted", "review"];
   const active = order.flatMap(s => data.quests.filter(q => q.status === s).sort(sortActive));
@@ -598,7 +600,10 @@ VIEWS.missions = body => {
   body.innerHTML = `<div class="seg"><button data-seg="active" class="${missionSeg === "active" ? "on" : ""}">Активни (${active.length})</button><button data-seg="done" class="${missionSeg === "done" ? "on" : ""}">Изпълнени (${passedQ().length})</button></div>` +
     (missionSeg === "active"
       ? (active.length ? active.map(missionCard).join("") : `<div class="empty">${icon("palm")}${role === "boss" ? C.texts.emptyBoss : C.texts.emptyAgent}</div>`)
-      : (done.length ? done.map(missionCard).join("") : `<div class="empty">Още няма изпълнени мисии.</div>`));
+      : (done.length ? `<button class="btn small album-link" id="toAlbum">${I("camera")} Албум със снимките</button>` + done.map(missionCard).join("") : `<div class="empty">Още няма изпълнени мисии.</div>`)) +
+    (role === "agent" && missionSeg === "active" ? `<button class="surprise-cta" id="surpriseCta">${I("gift")}<span><b>Изненада</b><small>Направи нещо, без да е поискано, и прати снимка. ${esc(roleName("boss"))} го оценява.</small></span></button>` : "");
+  body.querySelector("#toAlbum")?.addEventListener("click", () => switchTab("album"));
+  body.querySelector("#surpriseCta")?.addEventListener("click", openSurpriseForm);
   body.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => { missionSeg = b.dataset.seg; renderView(); });
   body.querySelectorAll("[data-act]").forEach(b => b.onclick = () => missionAction(b.dataset.act, b.dataset.id));
   body.querySelectorAll("[data-tick]").forEach(b => b.onclick = () => {
@@ -632,23 +637,50 @@ function missionAction(act, id) {
   if (act === "counter") openOfferForm(q);
   if (act === "done") openDoneForm(q);
   if (act === "onmap") { mapCity = q.city; mapSel = "q" + q.id; mapView[q.city] = null; openView("map"); setTimeout(() => mapCtl?.focus(q.pin.lat, q.pin.lon), 400); }
-  if (act === "approve") approveMission(q);
+  if (act === "approve") openApproveForm(q);
+  if (act === "card") shareCard(q);
   if (act === "return") openReturnForm(q);
   if (act === "delete") confirmBox("Да отменя ли мисията?", () => store.quests.remove(id));
 }
 
 // Еднократно начисляване: транзакция; точките се записват в мисията веднъж, ваучерът mv-<мисия> – само ако го няма.
-function approveMission(q) {
+// v7h: при одобрение Анна може да даде бакшиш (+ точки и реплика); изненадата (q.surprise) се оценява със звезди.
+const TIPS = [0, 25, 50, 100];
+const surprisePts = st => Math.round(st * C.pointsPerStar * mood().mult);
+function openApproveForm(q) {
   if (q.status !== "review" || q.credited) return;
+  let st = 3, tip = 0;
+  modal(`<h3>${q.surprise ? "ИЗНЕНАДА!" : "ОДОБРЯВАШ ЛИ?"}</h3><div class="muted">${esc(q.title)}</div>
+    ${q.photo ? `<img class="m-photo" src="${q.photo}" alt="">` : ""}${q.doneNote ? `<div class="m-note">${I("chat")} ${esc(q.doneNote)}</div>` : ""}
+    ${q.surprise ? `<label class="lbl">Колко ти хареса?</label><div class="rate" id="apRate">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-st="${i}" aria-label="${i} звезди">★</button>`).join("")}</div><div class="muted" id="apPts"></div>` : ""}
+    <label class="lbl">Бакшиш</label><div class="chips" id="apTip">${TIPS.map(v => `<button type="button" data-tip="${v}">${v ? "+" + v : "Без"}</button>`).join("")}</div>
+    <input id="apNote" placeholder="Реплика (по желание), напр. Браво, агент!" maxlength="80">
+    <button class="btn primary" id="apSave">${q.surprise ? "Изпрати оценката" : "Одобри"}</button>`, m => {
+    const paint = () => {
+      m.querySelectorAll("[data-st]").forEach(b => b.classList.toggle("on", +b.dataset.st <= st));
+      m.querySelectorAll("[data-tip]").forEach(b => b.classList.toggle("on", +b.dataset.tip === tip));
+      const p = m.querySelector("#apPts"); if (p) p.textContent = `${LP(surprisePts(st) + tip)}${tip ? ` (с бакшиш +${tip})` : ""}`;
+    };
+    m.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { st = +b.dataset.st; sfx.tap(); paint(); });
+    m.querySelectorAll("[data-tip]").forEach(b => b.onclick = () => { tip = +b.dataset.tip; sfx.tap(); paint(); });
+    paint();
+    m.querySelector("#apSave").onclick = () => { const tipNote = m.querySelector("#apNote").value.trim(); closeModal(); approveMission(q, { stars: st, tip, tipNote }); };
+  });
+}
+function approveMission(q, opt = {}) {
+  if (q.status !== "review" || q.credited) return;
+  const tip = opt.tip || 0;
   const calc = x => {
+    if (x.surprise) return { pts: surprisePts(opt.stars || 3) + tip, voucher: "", rewardId: "" };
     const t = termsOf(x) || { type: "points", points: null, voucher: "" };
-    return { pts: t.type === "voucher" ? 0 : (t.points == null ? pointsFor({ ...x, doneAt: x.doneAt || Date.now() }) : t.points), voucher: t.type !== "points" && t.voucher ? t.voucher : "", rewardId: t.rewardId || "" };
+    return { pts: (t.type === "voucher" ? 0 : (t.points == null ? pointsFor({ ...x, doneAt: x.doneAt || Date.now() }) : t.points)) + tip, voucher: t.type !== "points" && t.voucher ? t.voucher : "", rewardId: t.rewardId || "" };
   };
+  const extra = { tip, tipNote: opt.tipNote || "" }; if (q.surprise) extra.stars = opt.stars || 3;
   once("q" + q.id, async () => {
-    const r = await approveTx(store, q.id, calc, mood().id);
+    const r = await approveTx(store, q.id, calc, mood().id, extra);
     if (!r.ok) return toast("Мисията вече е одобрена.", "check");
     markSeen(q.id + "passed");
-    showPassed({ ...q, points: r.pts, voucherId: r.voucher ? "mv-" + q.id : "", terms: q.terms || (r.voucher ? { type: r.pts ? "both" : "voucher", voucher: r.voucher } : null) }, { boss: true });
+    showPassed({ ...q, ...extra, points: r.pts, voucherId: r.voucher ? "mv-" + q.id : "", terms: q.terms || (r.voucher ? { type: r.pts ? "both" : "voucher", voucher: r.voucher } : null) }, { boss: true });
   });
 }
 
@@ -1135,9 +1167,10 @@ VIEWS.settings = body => {
 // =====================================================================
 // Модални форми
 // =====================================================================
+// v7h: всеки прозорец има ✕ (дългите форми покриват целия екран и няма къде да се докосне отвън).
 function modal(html, bind) {
-  $("#modalCard").innerHTML = html; $("#modal").classList.remove("hidden");
-  $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+  $("#modalCard").innerHTML = `<button type="button" class="m-close" aria-label="Затвори">${icon("close")}</button>` + html; $("#modal").classList.remove("hidden");
+  $("#modal").onclick = e => { if (e.target.id === "modal" || e.target.closest(".m-close")) { sfx.tap(); closeModal(); } };
   bind?.($("#modalCard"));
 }
 // Нова мисия при отворено приложение (v7g): iOS не показва push банер за отвореното приложение,
@@ -1239,6 +1272,94 @@ function openDoneForm(q) {
   });
 }
 
+// v7h: Изненада – Агентът сам прави нещо непоискано и праща снимка; отива направо за оценка при Шефката.
+function openSurpriseForm() {
+  let photo = "", category = "";
+  modal(`<h3>${I("gift")} ИЗНЕНАДА</h3><div class="muted">Направи нещо, без да е поискано. ${esc(roleName("boss"))} го оценява от 1 до 5 звезди.</div>
+    <input id="sTitle" placeholder="Какво направи? (напр. Сготвих вечеря)" maxlength="60">
+    <div class="chips" id="sCat">${Object.entries(C.categories).map(([k, c]) => `<button type="button" data-c="${k}">${I(c.icon)} ${esc(c.label)}</button>`).join("")}</div>
+    <label class="btn" style="text-align:center">${I("camera")} Снимка<input id="sPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+    <img id="sPrev" class="m-photo hidden" alt="">
+    <textarea id="sNote" rows="2" placeholder="Бележка (по желание)"></textarea>
+    <button class="btn primary" id="sSave">${I("send")} Изпрати изненадата</button>`, m => {
+    m.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { category = category === b.dataset.c ? "" : b.dataset.c; sfx.tap(); m.querySelectorAll("[data-c]").forEach(x => x.classList.toggle("on", x.dataset.c === category)); });
+    m.querySelector("#sPhoto").onchange = async e => { const f = e.target.files[0]; if (!f) return; photo = await compressPhoto(f); const p = m.querySelector("#sPrev"); p.src = photo; p.classList.remove("hidden"); };
+    m.querySelector("#sSave").onclick = () => {
+      const title = m.querySelector("#sTitle").value.trim(); if (!title) return m.querySelector("#sTitle").focus();
+      store.quests.add({ title, category, stars: 0, surprise: true, by: "agent", items: [], status: "review", doneAt: Date.now(), photo, doneNote: m.querySelector("#sNote").value.trim() });
+      closeModal(); sfx.ping(); toast(`Изненадата е при ${roleName("boss")}`, "gift");
+    };
+  });
+}
+
+// v7h: Картичка от снимката-доказателство: заглавие, звезди, дата, печат „ИЗПЪЛНЕНА“; споделя се през iOS.
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function makeCard(q) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  try { await Promise.all([document.fonts.load('700 90px "Oswald"'), document.fonts.load('600 40px "Oswald"')]); } catch {}
+  const ph = await loadImg(q.photo), s = Math.max(W / ph.width, H / ph.height);
+  g.drawImage(ph, (W - ph.width * s) / 2, (H - ph.height * s) / 2, ph.width * s, ph.height * s);
+  let gr = g.createLinearGradient(0, H * .45, 0, H); gr.addColorStop(0, "rgba(10,5,16,0)"); gr.addColorStop(1, "rgba(10,5,16,.92)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  gr = g.createLinearGradient(0, 0, 0, 260); gr.addColorStop(0, "rgba(10,5,16,.7)"); gr.addColorStop(1, "rgba(10,5,16,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, 260);
+  try { const lg = await loadImg("assets/logo.webp"), lw = 330; g.drawImage(lg, 40, 34, lw, lw * lg.height / lg.width); } catch {}
+  const st = q.stars || 0;
+  g.font = '700 54px "Oswald", sans-serif'; g.textAlign = "right"; g.textBaseline = "top";
+  for (let i = 0; i < 5; i++) { g.fillStyle = i < 5 - st ? "rgba(255,255,255,.28)" : "#fff"; g.fillText("★", W - 40 - i * 56, 44); }
+  // печат
+  g.save(); g.translate(W - 250, H * .5); g.rotate(-.18);
+  g.strokeStyle = "#ff6fb1"; g.lineWidth = 10; g.fillStyle = "#ff6fb1"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = '700 74px "Oswald", sans-serif'; const label = q.surprise ? "ИЗНЕНАДА" : "ИЗПЪЛНЕНА", tw = g.measureText(label).width + 60;
+  g.strokeRect(-tw / 2, -62, tw, 124); g.fillText(label, 0, 4); g.restore();
+  // текстът отдолу
+  g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = "#fff";
+  const words = String(q.title).toUpperCase().split(/\s+/), lines = []; let ln = "";
+  g.font = '700 92px "Oswald", sans-serif';
+  for (const w of words) { const t = ln ? ln + " " + w : w; if (g.measureText(t).width > W - 100 && ln) { lines.push(ln); ln = w; } else ln = t; }
+  if (ln) lines.push(ln);
+  const shown = lines.slice(0, 3); let y = H - 150 - (shown.length - 1) * 100;
+  for (const l of shown) { g.fillText(l, 50, y); y += 100; }
+  g.font = '600 40px "Oswald", sans-serif'; g.fillStyle = "#ff9fcf";
+  const d = new Date(q.passedAt || q.doneAt || Date.now()).toLocaleDateString("bg-BG", { day: "numeric", month: "long", year: "numeric" });
+  g.fillText([q.points ? `+${q.points.toLocaleString("bg-BG")} ${CUR.name.toUpperCase()}` : "", d.toUpperCase()].filter(Boolean).join("  ·  "), 50, H - 64);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", .9));
+}
+async function shareCard(q) {
+  if (!q.photo) return;
+  sfx.tap();
+  try {
+    const blob = await makeCard(q), file = new File([blob], `gta-umnikovi-${q.id}.jpg`, { type: "image/jpeg" });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: q.title }); } catch {} return; }
+    const url = URL.createObjectURL(blob);
+    modal(`<h3>КАРТИЧКА</h3><img class="card-prev" src="${url}" alt=""><div class="muted">Задръж върху снимката, за да я запазиш.</div><a class="btn primary" href="${url}" download="gta-umnikovi.jpg">Изтегли</a>`);
+  } catch (e) { console.error("card", e); toast("Не успях да направя картичката.", "close"); }
+}
+
+// v7h: Албум – всички снимки от изпълнените мисии по месеци; „на този ден“; филтър по категория.
+let albumCat = "all";
+VIEWS.album = body => {
+  const all = passedQ().filter(q => q.photo).sort((a, b) => (b.passedAt || 0) - (a.passedAt || 0));
+  const cats = [...new Set(all.map(q => q.category).filter(k => C.categories[k]))];
+  const list = all.filter(q => albumCat === "all" || (albumCat === "surprise" ? q.surprise : q.category === albumCat));
+  const now = new Date(), od = all.filter(q => { const d = new Date(q.passedAt || 0); return d.getDate() === now.getDate() && (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()); });
+  const ago = q => { const d = new Date(q.passedAt), m = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth(); return m >= 12 && m % 12 === 0 ? `Преди ${m / 12} ${m === 12 ? "година" : "години"}` : `Преди ${m} ${m === 1 ? "месец" : "месеца"}`; };
+  const ph = q => `<button class="al-ph" data-ph="${q.id}"><img src="${q.photo}" alt="${esc(q.title)}" loading="lazy">${q.surprise ? `<span class="al-badge">${I("gift")}</span>` : ""}</button>`;
+  const groups = []; for (const q of list) { const k = new Date(q.passedAt || 0).toLocaleDateString("bg-BG", { month: "long", year: "numeric" }); const g = groups.find(x => x.k === k); g ? g.q.push(q) : groups.push({ k, q: [q] }); }
+  body.innerHTML = !all.length ? `<div class="empty">${icon("camera")}Още няма снимки. Всяка изпълнена мисия със снимка влиза тук.</div>` :
+    (od.length ? `<div class="section-title">${I("clock")} На този ден</div><div class="al-otd">${od.map(q => `<button class="al-otd-i" data-ph="${q.id}"><img src="${q.photo}" alt=""><span><b>${esc(q.title)}</b><small>${ago(q)}</small></span></button>`).join("")}</div>` : "") +
+    `<div class="chips al-cats"><button data-ac="all" class="${albumCat === "all" ? "on" : ""}">Всички (${all.length})</button>${all.some(q => q.surprise) ? `<button data-ac="surprise" class="${albumCat === "surprise" ? "on" : ""}">${I("gift")} Изненади</button>` : ""}${cats.map(k => `<button data-ac="${k}" class="${albumCat === k ? "on" : ""}">${I(C.categories[k].icon)} ${esc(C.categories[k].label)}</button>`).join("")}</div>` +
+    (groups.map(g => `<div class="section-title">${esc(g.k)} · ${g.q.length}</div><div class="al-grid">${g.q.map(ph).join("")}</div>`).join("") || `<div class="empty">Няма снимки в тази категория.</div>`);
+  body.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => { albumCat = b.dataset.ac; sfx.tap(); renderView(); });
+  body.querySelectorAll("[data-ph]").forEach(b => b.onclick = () => openPhoto(data.quests.find(q => q.id === b.dataset.ph)));
+};
+function openPhoto(q) {
+  if (!q) return;
+  modal(`<img class="card-prev" src="${q.photo}" alt=""><h3>${esc(q.title)}</h3>
+    <div class="m-meta" style="margin:0">${q.stars ? `<span class="chip">${stars(q.stars)}</span>` : ""}${q.points ? `<span class="chip pts">${I(CUR.icon)} ${LP(q.points)}</span>` : ""}<span class="chip">${I("clock")} ${fmtDate(q.passedAt)}</span></div>
+    ${q.doneNote ? `<div class="m-note">${I("chat")} ${esc(q.doneNote)}</div>` : ""}${q.tipNote ? `<div class="m-note tipnote">${esc(roleName("boss"))}: „${esc(q.tipNote)}“</div>` : ""}
+    <button class="btn primary" id="phCard">${I("send")} Картичка</button>`, m => { m.querySelector("#phCard").onclick = () => { closeModal(); shareCard(q); }; });
+}
+
 function openReturnForm(q) {
   modal(`<h3>ВРЪЩАНЕ НА МИСИЯТА</h3><div class="muted">${esc(q.title)}</div>
     <textarea id="rNote" rows="3" placeholder="Какво не е наред?"></textarea>
@@ -1286,13 +1407,13 @@ function showPassed(q, opts = {}) {
   const p = $("#passed"); p.classList.remove("wanted", "w5", "cleared"); p.classList.remove("fail", "born");
   p.classList.toggle("proof", !!(opts.boss && q.photo));
   setPassedBg(opts.boss && q.photo ? q.photo : null);
-  $("#passedTitle").textContent = C.texts.passedTitle;
+  $("#passedTitle").textContent = q.surprise ? "ИЗНЕНАДАТА Е ОЦЕНЕНА" : C.texts.passedTitle;
   $("#passedMission").textContent = q.title;
   const t = termsOf(q), vt = t?.type !== "points" ? (t?.voucher || "") : "", v = q.voucherId || (vt ? 1 : 0);
-  $("#passedPoints").textContent = [q.points ? `+${q.points.toLocaleString("bg-BG")} ${C.texts.passedSub}` : "", v && vt ? `+ ВАУЧЕР „${vt}“` : ""].filter(Boolean).join("  ");
+  $("#passedPoints").textContent = [q.points ? `+${q.points.toLocaleString("bg-BG")} ${C.texts.passedSub}${q.tip ? ` · БАКШИШ +${q.tip}` : ""}` : "", v && vt ? `+ ВАУЧЕР „${vt}“` : ""].filter(Boolean).join("  ");
   $("#passedLine").textContent = opts.boss
     ? (q.doneNote ? `${roleName("agent")}: „${q.doneNote}“` : `${roleName("agent")} си заслужи наградата.`)
-    : `${roleName("boss")}: „${pick(C.lines.passed)}“` + (opts.more > 0 ? ` · и още ${opts.more} изпълнени` : "");
+    : `${roleName("boss")}: „${q.tipNote || pick(C.lines.passed)}“` + (opts.more > 0 ? ` · и още ${opts.more} изпълнени` : "");
   bigOpen(p, 5000, opts.onClose); sfx.passed(); buzz([80, 60, 160]);
 }
 function showFail(q) {

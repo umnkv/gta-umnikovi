@@ -40,14 +40,14 @@ export function counterTx(store, id, role, expectV, r, note = "") {
 // Одобрение: точките се записват в мисията веднъж (balance = сбор от изпълнените),
 // ваучерът е документ с фиксиран номер mv-<мисия>, създава се само ако го няма.
 // calc(q) → { pts, voucher, rewardId } по договореното (или старата формула).
-export function approveTx(store, id, calc, moodId) {
+export function approveTx(store, id, calc, moodId, extra = {}) {
   return store.tx(async t => {
     const q = await t.get("quests", id);
     if (!q || q.status !== "review" || q.credited) return { ok: false, reason: "done" };
     const { pts, voucher, rewardId } = calc(q);
     const vid = "mv-" + id, existing = voucher ? await t.get("redemptions", vid) : null;
     const now = Date.now();
-    t.update("quests", id, { status: "passed", passedAt: now, points: pts, credited: true, creditedAt: now, voucherId: voucher ? vid : "", moodAtPass: moodId });
+    t.update("quests", id, { ...extra, status: "passed", passedAt: now, points: pts, credited: true, creditedAt: now, voucherId: voucher ? vid : "", moodAtPass: moodId });
     if (voucher && !existing) t.set("redemptions", vid, { source: "mission", questId: id, title: voucher, rewardId: rewardId || "", cost: 0, status: "pending", at: now });
     return { ok: true, pts, voucher };
   });
